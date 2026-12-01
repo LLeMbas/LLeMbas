@@ -12,6 +12,7 @@ from typing import Any
 
 import httpx
 
+from lembas.services import transport
 from lembas.services.search.base import SearchError, SearchResult, clean
 
 # What a stock settings.yml is missing. Worth quoting exactly: it is the whole
@@ -42,7 +43,7 @@ async def search(config: dict[str, Any], query: str, count: int) -> list[SearchR
         ) as client:
             response = await client.get(f"{base_url}/search", params=params)
     except httpx.RequestError as exc:
-        raise SearchError(f"Could not reach {base_url}: {exc}") from exc
+        raise SearchError(transport.said(exc, base_url)) from exc
 
     # 403 on an otherwise working instance means the JSON format is not in the
     # allowed list -- SearXNG refuses the format rather than the request.

@@ -57,6 +57,7 @@ from lembas.db.models import (
 )
 from lembas.db.session import session_scope
 from lembas.services import fetch as fetch_service
+from lembas.services import transport
 from lembas.services.crypto import decrypt, encrypt
 from lembas.services.fetch import FetchError
 from lembas.services.mcp import protocol
@@ -480,7 +481,7 @@ async def _get(reach: _Reach, url: str) -> dict[str, Any] | None:
     except TimeoutError as exc:
         raise McpError(f"{urlsplit(current).netloc} did not answer in time.") from exc
     except httpx.RequestError as exc:
-        raise McpError(f"Could not reach {urlsplit(current).netloc}: {exc}") from exc
+        raise McpError(transport.said(exc, urlsplit(current).netloc)) from exc
     if response.status_code != 200:
         return None
     return _json(response)
@@ -512,7 +513,7 @@ async def _post(
     except TimeoutError as exc:
         raise McpError(f"{urlsplit(target).netloc} did not answer in time.") from exc
     except httpx.RequestError as exc:
-        raise McpError(f"Could not reach {urlsplit(target).netloc}: {exc}") from exc
+        raise McpError(transport.said(exc, urlsplit(target).netloc)) from exc
     if response.is_redirect:
         raise McpError(f"{urlsplit(target).netloc} answered a sign-in request with a redirect.")
     return response
@@ -553,7 +554,7 @@ async def _probe(reach: _Reach) -> dict[str, str]:
                 },
             )
     except httpx.RequestError as exc:
-        raise McpError(f"Could not reach {reach.name}: {exc}") from exc
+        raise McpError(transport.said(exc, reach.name)) from exc
     if response.status_code != 401:
         return {}
     return challenge(response.headers.get("www-authenticate", ""))

@@ -11,6 +11,7 @@ from typing import Any
 
 import httpx
 
+from lembas.services import transport
 from lembas.services.crypto import decrypt
 from lembas.services.search.base import SearchError, SearchResult, clean
 
@@ -35,7 +36,7 @@ async def search(config: dict[str, Any], query: str, count: int) -> list[SearchR
                 json={"query": query, "limit": count},
             )
     except httpx.RequestError as exc:
-        raise SearchError(f"Could not reach {base_url}: {exc}") from exc
+        raise SearchError(transport.said(exc, base_url)) from exc
 
     if response.status_code == 401:
         raise SearchError("Firecrawl rejected the API key.")

@@ -26,6 +26,7 @@ import httpx
 
 from lembas.db.models import SECRET_BEARER, SECRET_HEADER, SECRET_QUERY, McpServer
 from lembas.services import fetch as fetch_service
+from lembas.services import transport
 from lembas.services.crypto import decrypt
 from lembas.services.mcp import protocol
 from lembas.services.mcp.protocol import McpError
@@ -166,7 +167,7 @@ class Session:
             try:
                 response = await self._client.post(current, json=message, headers=headers)
             except httpx.RequestError as exc:
-                raise McpError(f"Could not reach {self.spec.name}: {exc}") from exc
+                raise McpError(transport.said(exc, self.spec.name)) from exc
 
             if not response.is_redirect:
                 return response

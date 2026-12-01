@@ -48,7 +48,7 @@ from lembas.db.models import (
     User,
 )
 from lembas.services import fetch as fetch_service
-from lembas.services import tool_access
+from lembas.services import tool_access, transport
 from lembas.services.crypto import decrypt
 from lembas.services.prompts import VARIABLE_PATTERN
 from lembas.services.tools import RISK_READ, RISK_WRITE, ToolContext, ToolDef, ToolOutcome
@@ -379,7 +379,7 @@ async def call(spec: HttpSpec, args: dict[str, Any]) -> ToolOutcome:
             _event(spec, args, status="error", error=exc.message),
         )
     except httpx.RequestError as exc:
-        message = f"Could not reach the {spec.label} tool: {exc}"
+        message = transport.said(exc, f"the {spec.label} tool")
         return ToolOutcome(message, _event(spec, args, status="error", error=str(exc)[:200]))
 
     payload = response.content[:MAX_RESPONSE_BYTES]

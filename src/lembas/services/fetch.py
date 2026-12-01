@@ -27,6 +27,8 @@ from urllib.parse import urljoin, urlparse, urlunparse
 import httpx
 import nh3
 
+from lembas.services import transport
+
 log = logging.getLogger(__name__)
 
 # Pages are kept as text, so the ceiling is about what is worth reading rather
@@ -413,7 +415,7 @@ async def fetch(url: str, *, allow_private: bool = False, markdown: bool = False
             else:
                 raise FetchError("That page redirected too many times.")
     except httpx.RequestError as exc:
-        raise FetchError(f"Could not reach {current}: {exc}") from exc
+        raise FetchError(transport.said(exc, current)) from exc
 
     payload = response.content[:MAX_PAGE_BYTES]
     content_type = response.headers.get("content-type", "")

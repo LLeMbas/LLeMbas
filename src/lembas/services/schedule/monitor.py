@@ -38,6 +38,7 @@ from typing import Any
 import httpx
 
 from lembas.services import fetch as fetch_service
+from lembas.services import transport
 from lembas.web.i18n import N_
 
 KIND_URL = "url"
@@ -156,7 +157,7 @@ async def _fetch(url: str, allow_private: bool) -> Look:
                     return Look(text, digest(bytes(raw)), len(raw), truncated)
             raise WatchError("That page redirected too many times.")
     except httpx.RequestError as exc:
-        raise WatchError(f"Could not reach {current}: {exc}") from exc
+        raise WatchError(transport.said(exc, current)) from exc
 
 
 def diff(old: str, new: str) -> str:
