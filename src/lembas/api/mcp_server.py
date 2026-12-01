@@ -193,6 +193,7 @@ async def _store_call(request, db, caller: Caller, message_id, name, arguments, 
             token=caller.token,
             request=request,
             summary=f"{name} from {caller.token.name}",
+            db=db,
         )
     return _reply(message_id, {"content": [{"type": "text", "text": text}], "isError": failed})
 
@@ -318,6 +319,7 @@ async def mcp(request: Request, db: Db) -> Response:
                 token=caller.token,
                 request=request,
                 summary=f"{name} from {caller.token.name}",
+                db=db,
             )
         return _reply(
             message_id,

@@ -30,7 +30,7 @@ from lembas.db.models import (
     Model,
     User,
 )
-from lembas.db.session import session_scope
+from lembas.db.session import release, session_scope
 from lembas.security import permissions
 from lembas.services import activity as activity_service
 from lembas.services import audio as audio_service
@@ -848,10 +848,13 @@ async def compact(db, chat: Chat, user) -> None:
     # The next turn of the same conversation, as the model that wrote its last
     # reply had it (harness spec 3.1.0 §7, `compaction.summarise`): its
     # frozen prompt and the turns it was sent.
+    speaker = chat_service.speaker_for(db, chat, upto)
+    # The model is asked next, and may take a minute: this session's
+    # connection goes back to the pool for that long (`summarise` reads in
+    # sessions of its own, which would otherwise be a second one held at once).
+    release(db)
     try:
-        summary = await compaction_service.summarise(
-            chat.id, upto_id=upto.id, speaker=chat_service.speaker_for(db, chat, upto)
-        )
+        summary = await compaction_service.summarise(chat.id, upto_id=upto.id, speaker=speaker)
     except LLMError as exc:
         # Said in the toast; a bare 500 would show on the page as nothing
         # happening at all.

@@ -70,7 +70,7 @@ async def check(request: Request, db: Db, user: AdminUser) -> Response:
     state = updates_service.read(fetch=True)
     log.info("%s checked for updates", user.email)
     audit.record("update.check", user=user, request=request,
-                 summary=f"newest {state.available.label if state.available else 'none'}")
+                 summary=f"newest {state.available.label if state.available else 'none'}", db=db)
     return _page(request, state, db=db)
 
 
@@ -100,7 +100,7 @@ async def save_settings(
     # A changed policy is judged on the next check, which is now.
     updates_auto.STATE.last_check = 0.0
     audit.record("update.settings", user=user, request=request,
-                 summary=f"automatic updates: {auto_apply}")
+                 summary=f"automatic updates: {auto_apply}", db=db)
     return RedirectResponse(
         f"/admin/updates?saved={quote(i18n.t('Saved.'))}", status_code=status.HTTP_303_SEE_OTHER
     )

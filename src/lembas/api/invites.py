@@ -175,7 +175,7 @@ async def accept(
             },
             status_code=status.HTTP_400_BAD_REQUEST,
         )
-    audit.record("auth.invite", user=user, request=request, summary=f"{user.email} joined")
+    audit.record("auth.invite", user=user, request=request, summary=f"{user.email} joined", db=db)
     session = create_session(
         db,
         user,

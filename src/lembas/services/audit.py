@@ -6,6 +6,24 @@ into an error. It writes in its **own** session and commits it, so a caller that
 then rolls back (a refused action) still leaves the attempt on record, and a
 caller that never commits does not lose it either.
 
+A caller that holds a session says so (`db=`), because two sessions in one
+thread are two of the pool's connections at once, and enough threads doing that
+together leave each waiting for a second one that the others hold. What then
+happens depends on what the caller's session is in the middle of:
+
+- **nothing written** (it has only read -- every caller today, since the
+  services commit their own work before the route records it): its read is
+  ended, which hands its connection back, and the event is written and
+  committed on its own exactly as before. One connection at a time, and an
+  attempt stays on record whatever the caller does next;
+- **a write already sent to the database and not committed**: a second
+  connection could only wait for the first one's lock and then give up, which
+  is the event lost after five seconds' stall. The event joins the caller's
+  transaction instead -- it describes that change, and is true exactly if it
+  commits;
+- **changes pending but not yet sent**: as before, its own session. Ending the
+  caller's transaction would write or drop work that is not ours to decide on.
+
 What is recorded, by action prefix:
 
 - `auth.*` -- sign-in, a failed sign-in, sign-out, sign-up;
@@ -68,10 +86,15 @@ def record(
     detail: dict[str, Any] | None = None,
     actor_label: str = "",
     system: bool = False,
+    db: DBSession | None = None,
 ) -> None:
-    """Write one event. Best-effort, and never raises."""
+    """Write one event. Best-effort, and never raises.
+
+    `db`: the session the caller holds, if it holds one -- see the module
+    docstring for what is done with it. Never committed here unless it has
+    nothing of its own to commit."""
     try:
-        from lembas.db.session import session_scope
+        from lembas.db.session import release, session_scope
 
         ip, agent = _client(request)
         if system:
@@ -83,26 +106,39 @@ def record(
         else:
             kind = ACTOR_ANONYMOUS
         label = actor_label or (user.email if user is not None else "")
-        with session_scope() as db:
-            db.add(
-                AuditEvent(
-                    at=datetime.now(UTC),
-                    actor_user_id=user.id if user is not None else None,
-                    actor_token_id=token.id if token is not None else None,
-                    actor_kind=kind,
-                    actor_label=label[:200],
-                    action=action[:64],
-                    target_kind=target_kind[:32],
-                    target_id=str(target_id)[:64],
-                    summary=summary[:1000],
-                    detail_json=dict(detail or {}),
-                    ip=ip,
-                    user_agent=agent,
-                )
-            )
-            db.commit()
+        event = AuditEvent(
+            at=datetime.now(UTC),
+            actor_user_id=user.id if user is not None else None,
+            actor_token_id=token.id if token is not None else None,
+            actor_kind=kind,
+            actor_label=label[:200],
+            action=action[:64],
+            target_kind=target_kind[:32],
+            target_id=str(target_id)[:64],
+            summary=summary[:1000],
+            detail_json=dict(detail or {}),
+            ip=ip,
+            user_agent=agent,
+        )
+        if db is not None and not release(db) and _writing(db):
+            db.add(event)
+            return
+        with session_scope() as own:
+            own.add(event)
+            own.commit()
     except Exception:  # the log must never break what it records
         log.warning("could not write audit event %s", action, exc_info=True)
+
+
+def _writing(db: DBSession) -> bool:
+    """Whether this session has sent a write to the database that it has not
+    committed: the one state in which a second connection cannot write."""
+    try:
+        if not db.in_transaction():
+            return False
+        return bool(db.connection().connection.dbapi_connection.in_transaction)
+    except Exception:
+        return False
 
 
 def _filtered(statement, *, action: str, actor: str, since, until):

@@ -60,6 +60,7 @@ async def create_token(
         target_id=token.id,
         summary=f"made the token {token.name!r} ({token.prefix}…)",
         detail={"scopes": token.scopes_json, "expires": expires.isoformat() if expires else None},
+        db=db,
     )
     # Rendered, not redirected: the value must not travel in a URL, and this is
     # the only time it exists outside the program that will hold it.
@@ -104,6 +105,7 @@ async def revoke_own(request: Request, db: Db, user: RequiredUser, token_id: str
         target_kind="token",
         target_id=token_id,
         summary=summary,
+        db=db,
     )
     return _back(i18n.t("Revoked. Anything using it is signed out now."))
 
@@ -131,6 +133,7 @@ async def admin_revoke(request: Request, db: Db, user: AdminUser, token_id: str)
         target_kind="token",
         target_id=token_id,
         summary=summary,
+        db=db,
     )
     return RedirectResponse(
         f"/admin/users/{owner_id}?saved={quote(i18n.t('Revoked.'))}",

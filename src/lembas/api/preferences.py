@@ -516,7 +516,8 @@ async def change_password(
     from lembas.services import audit
 
     audit.record(
-        "auth.password", user=user, request=request, summary=f"{user.email} changed their password"
+        "auth.password", user=user, request=request, summary=f"{user.email} changed their password",
+        db=db,
     )
     return response
 
@@ -573,6 +574,7 @@ async def start_over(
         target_id=user.id,
         summary=f"{user.email} started over ({level}): {counts.total} rows",
         detail=dict(counts.rows),
+        db=db,
     )
     if not counts.total:
         return back(i18n.t("There was nothing to delete."), ok=True)

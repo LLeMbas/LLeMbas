@@ -166,6 +166,7 @@ async def device_code(request: Request, db: Db) -> JSONResponse:
         summary=f"{row.device_name} ({row.client or 'unknown client'}) asked to sign in",
         detail={"host": row.device_host, "scopes": row.scopes_json,
                 "agent_scopes": row.agent_scopes_json or []},
+                db=db,
     )
     base = public_base(request)
     shown = devices_service.shown(row.user_code)
@@ -203,6 +204,7 @@ async def device_token(request: Request, db: Db) -> JSONResponse:
         summary=f"{token.name} was signed in",
         detail={"host": token.device_host, "scopes": token.scopes_json,
                 "agent_token": result.agent_token.id if result.agent_token else ""},
+                db=db,
     )
     body: dict[str, Any] = {
         "access_token": result.raw,
@@ -251,6 +253,7 @@ async def sign_out(request: Request, db: Db) -> Response:
         target_id=token.id,
         summary=f"{token.name!r} ({token.prefix}…) signed itself out"
         + (f", its {moved} agent chat(s) to {successor[0].prefix}…" if moved and successor else ""),
+        db=db,
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -528,6 +531,7 @@ async def device_decide(
             summary=f"approved {row.device_name} on {row.device_host or 'an unnamed host'}",
             detail={"scopes": row.scopes_json, "agent_scopes": row.agent_scopes_json or [],
                     "from": row.ip},
+                    db=db,
         )
         message = i18n.t("Approved. The device is signing in now; you can close this page.")
     else:
@@ -539,6 +543,7 @@ async def device_decide(
             target_kind="device_code",
             target_id=row.id,
             summary=f"denied {row.device_name}",
+            db=db,
         )
         message = i18n.t("Denied. The device was not signed in.")
     return RedirectResponse(

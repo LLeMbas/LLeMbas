@@ -40,6 +40,7 @@ from starlette.datastructures import UploadFile
 from lembas import __version__
 from lembas.api.deps import Db
 from lembas.api.v1._common import error_response
+from lembas.db.session import release
 from lembas.security import permissions
 from lembas.security.api_tokens import ModelsCaller
 from lembas.services import branding, settings_store
@@ -272,6 +273,9 @@ async def web_search(request: Request, db: Db, caller: ModelsCaller):
         limit = int(body["max_results"]) if body.get("max_results") is not None else None
     except (TypeError, ValueError):
         limit = None
+    # The session's connection goes back before the provider is asked: a
+    # handful of searches at once must not each sit on one while they wait.
+    release(db)
     try:
         results = await search_service.run(config, str(body.get("query") or ""), limit=limit)
     except SearchError as exc:
@@ -302,6 +306,7 @@ async def web_fetch(request: Request, db: Db, caller: ModelsCaller):
     if not url:
         return error_response(400, "`url` is required.")
     config = settings_store.search(db)
+    release(db)  # not held while the page is fetched
     try:
         page = await fetch_service.fetch(
             url, allow_private=bool(config.get("allow_private_fetch")), markdown=True

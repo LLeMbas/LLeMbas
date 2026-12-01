@@ -232,6 +232,38 @@ def session_scope() -> Iterator[Session]:
         session.close()
 
 
+def release(session: Session) -> bool:
+    """Give the session's pooled connection back until the session is next used.
+
+    A session that has run a query keeps its connection until it commits, rolls
+    back or closes. A request's session is closed when its endpoint returns --
+    which is too late for an endpoint that then waits on another server, or
+    calls a helper that opens a session of its own: the first holds one of the
+    pool's connections through a call that may take minutes, the second holds
+    two at once in one thread, and enough of either at the same time leaves
+    every other request waiting for a connection nobody can give back.
+
+    Only when there is nothing to lose: no pending change in the session and
+    no write begun on its connection. Then ending the transaction is ending a
+    read, and what was loaded stays loaded (`expire_on_commit` is off). True
+    when the connection is back in the pool; False, and nothing done, when the
+    session has work in progress.
+    """
+    try:
+        if session.new or session.dirty or session.deleted:
+            return False
+        if not session.in_transaction():
+            return True
+        raw = session.connection().connection.dbapi_connection
+        if getattr(raw, "in_transaction", True):
+            return False
+        session.commit()
+        return True
+    except Exception:  # a session in a state nobody expected is left alone
+        log.debug("could not release a session's connection", exc_info=True)
+        return False
+
+
 def reset_engine() -> None:
     """Drop cached engine/factory. Used by tests to rebind to a temp database."""
     global _engine, _SessionFactory

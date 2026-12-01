@@ -53,6 +53,7 @@ from lembas.api.deps import Db
 from lembas.api.v1._common import error_response
 from lembas.config import settings
 from lembas.db.models import MODEL_CHAT, MODEL_EMBEDDING, MODEL_KINDS, Connection, Model, User
+from lembas.db.session import release
 from lembas.security.api_tokens import ModelsCaller
 from lembas.services import lifecycle, transport
 from lembas.services.llm import sse
@@ -497,6 +498,11 @@ async def chat_completions(request: Request, db: Db, caller: ModelsCaller):
     streaming = bool(body.get("stream"))
 
     _hold(user_id, model_row_id)
+    # Everything the database had to say has been read. The call upstream may
+    # take minutes, and the request's session would keep its pooled connection
+    # through all of it: a fan-out of subagents is that many connections held
+    # by requests doing nothing with them.
+    release(db)
     if endpoint.is_anthropic:
         return await _anthropic(served, endpoint, upstream, streaming, user_id, model_row_id,
                                 token_id)
@@ -772,6 +778,7 @@ async def embeddings(request: Request, db: Db, caller: ModelsCaller):
         return error_response(429, reason, "rate_limit_error")
     upstream = {**body, "model": served.model.model_id}
     started = time.monotonic()
+    release(db)  # not held through the call upstream; see `chat_completions`
     try:
         async with httpx.AsyncClient(timeout=settings.request_timeout) as client:
             response = await client.post(

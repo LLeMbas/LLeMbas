@@ -101,6 +101,7 @@ async def login(
         audit.record(
             "auth.login_throttled", request=request, actor_label=email,
             summary=f"sign-in for {email} refused: too many failures",
+            db=db,
         )
         return _login_page(
             request,
@@ -128,6 +129,7 @@ async def login(
         audit.record(
             "auth.login_failed", request=request, actor_label=email,
             summary=f"failed sign-in for {email}",
+            db=db,
         )
         return _login_page(
             request,
@@ -155,7 +157,7 @@ async def login(
         user_agent=request.headers.get("user-agent", ""),
         ip_address=request.client.host if request.client else "",
     )
-    audit.record("auth.login", user=user, request=request, summary=f"{email} signed in")
+    audit.record("auth.login", user=user, request=request, summary=f"{email} signed in", db=db)
     response = RedirectResponse(_safe_next(next), status_code=status.HTTP_303_SEE_OTHER)
     _set_session_cookie(response, token, request)
     return response
@@ -225,7 +227,8 @@ async def register(
     db.commit()
     log.info("set up by %s", user.email)
     audit.record(
-        "auth.register", user=user, request=request, summary=f"{user.email} set the instance up"
+        "auth.register", user=user, request=request, summary=f"{user.email} set the instance up",
+        db=db,
     )
 
     token = create_session(
@@ -245,7 +248,9 @@ async def register(
 async def logout(request: Request, db: Db):
     who = resolve_session(db, request.cookies.get(COOKIE_NAME))
     if who is not None:
-        audit.record("auth.logout", user=who, request=request, summary=f"{who.email} signed out")
+        audit.record(
+            "auth.logout", user=who, request=request, summary=f"{who.email} signed out", db=db
+        )
     revoke_session(db, request.cookies.get(COOKIE_NAME))
     response = RedirectResponse("/auth/login", status_code=status.HTTP_303_SEE_OTHER)
     response.delete_cookie(COOKIE_NAME, path="/")

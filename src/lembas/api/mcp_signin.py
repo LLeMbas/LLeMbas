@@ -144,6 +144,7 @@ async def signin_callback(request: Request, db: Db, user: RequiredUser) -> Respo
         target_id=server.id,
         summary=f"signed in to {server.name}"
         + (" (shared sign-in)" if server.oauth_shared else ""),
+        db=db,
     )
     if user.is_admin:
         # The list of tools is the server's answer to a signed-in account,
@@ -197,6 +198,7 @@ async def signout(request: Request, db: Db, user: RequiredUser, server_id: str) 
         target_kind="mcp_server",
         target_id=server.id,
         summary=f"signed out of {server.name}",
+        db=db,
     )
     if revoked:
         return back(target, t("Signed out of %(name)s, and its provider withdrew the sign-in.",
