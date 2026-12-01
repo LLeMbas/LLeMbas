@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
+import signal
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -75,7 +78,7 @@ from lembas.api.v1 import services as api_services
 from lembas.api.v2 import router as app_api_router
 from lembas.config import settings
 from lembas.db.session import init_db
-from lembas.services import local_device
+from lembas.services import lifecycle, local_device
 from lembas.web import i18n
 from lembas.web.templating import STATIC_DIR, render
 
@@ -94,6 +97,11 @@ def configure_logging() -> None:
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging()
     settings.ensure_dirs()
+    # Running, whatever an earlier lifespan in this process left said (a test
+    # client starts and stops the application many times over).
+    global _STOPPING
+    _STOPPING = None
+    lifecycle.reset()
     init_db()
 
     if settings.secret_key_is_ephemeral:
@@ -179,7 +187,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     except Exception:  # the mode unreadable is the mode it was before
         api_only = False
 
-    resuming = asyncio.get_running_loop().create_task(
+    global _RESUMING
+    _RESUMING = asyncio.get_running_loop().create_task(
         asyncio.sleep(0) if api_only else resume_interrupted()
     )
 
@@ -204,32 +213,132 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     log.info("LLeMbas %s starting on http://%s:%s", __version__, settings.host, settings.port)
     log.info("data directory: %s", settings.data_dir.resolve())
-    yield
+    # The stop signal is heard here first, not after the last connection has
+    # closed -- see `_hook_stop_signals` and services/lifecycle.py.
+    unhook = _hook_stop_signals(asyncio.get_running_loop())
+    try:
+        yield
+    finally:
+        unhook()
+        # However the stop came (a server that sends no signal this process
+        # can hook still ends its lifespan): the streams end now, and the
+        # background work is stopped if the signal has not already done it.
+        lifecycle.begin()
+        await stop_background()
+        log.info("LLeMbas stopped")
 
-    # Replies still being written are cancelled and persisted with whatever
-    # they have, rather than left as permanently unfinished rows.
+
+# The one run of `stop_background`, whoever asked first: the stop signal, or
+# the lifespan ending. Belongs to the event loop it was made in.
+_STOPPING: asyncio.Task | None = None
+
+
+def stop_background() -> asyncio.Task:
+    """Stop everything that runs beside the requests, once: a second caller
+    gets the first one's task. On the event loop."""
+    global _STOPPING
+    loop = asyncio.get_running_loop()
+    if _STOPPING is None or _STOPPING.get_loop() is not loop:
+        _STOPPING = loop.create_task(_stop_background())
+    return _STOPPING
+
+
+async def _stop_background() -> None:
+    from lembas.services import device_link
+    from lembas.services import index as index_service
     from lembas.services.agent.terminal import shutdown as stop_terminals
     from lembas.services.generation import shutdown as stop_generations
+    from lembas.services.media import jobs as media_jobs
     from lembas.services.schedule.ticker import shutdown as stop_ticker
 
+    async def stage(name: str, work) -> None:
+        # Bounded and fenced: a stage that hangs or fails must not be the
+        # reason the ones after it never run.
+        try:
+            await asyncio.wait_for(work(), lifecycle.STAGE_SECONDS)
+        except TimeoutError:
+            log.warning("stopping %s took longer than %.0f s; going on", name,
+                        lifecycle.STAGE_SECONDS)
+        except Exception:
+            log.exception("could not stop %s cleanly", name)
+
+    async def stop_resuming() -> None:
+        task = _RESUMING
+        if task is not None:
+            task.cancel()
+
+    # Linked devices first: told the instance is going away, so each dials in
+    # again by itself, before the server closes the socket under them.
+    await stage("the device links", device_link.shutdown)
     # Before the generations, so nothing new is fired into a chat whose reply is
     # about to be cancelled and persisted.
-    await stop_ticker()
-    from lembas.services.media import jobs as media_jobs
-
-    await media_jobs.shutdown()
-    resuming.cancel()
-    await stop_generations()
+    await stage("the schedule ticker", stop_ticker)
+    await stage("the media jobs", media_jobs.shutdown)
+    await stage("the resuming replies", stop_resuming)
+    # Replies still being written are cancelled and persisted with whatever
+    # they have, marked interrupted, rather than left as permanently unfinished
+    # rows -- and taken up again at the next start (`resume_interrupted`).
+    # Their followers are still connected at this point, and send that state
+    # as their last frame.
+    await stage("the replies", stop_generations)
     # Open shells have nothing to persist: whatever was running on the far side
     # is cut off mid-command. Every deploy does this, and the panel is told why
     # rather than left to guess -- see deploy/README.md.
-    await stop_terminals()
+    await stage("the terminals", stop_terminals)
     # A chunk set is written whole or not at all, so cancelling loses nothing
     # a rebuild does not pick up again.
-    from lembas.services import index as index_service
+    await stage("the search indexer", index_service.shutdown)
 
-    await index_service.shutdown()
-    log.info("LLeMbas stopped")
+
+# The task taking up the replies the last shutdown cut off (`lifespan`).
+_RESUMING: asyncio.Task | None = None
+
+
+def _hook_stop_signals(loop: asyncio.AbstractEventLoop):
+    """Hear SIGTERM and SIGINT when they arrive, ahead of the server.
+
+    The server's own handler only notes that it should exit; it then waits for
+    every open connection before it lets the application know. So the handler
+    it installed is wrapped: ours sets the flag and starts `stop_background`
+    on the loop, then calls the server's as before. Whatever starts the
+    application is covered this way -- `lembas-server serve`, or a server
+    pointed at `lembas.main:app` -- because it is done from inside the
+    lifespan, by which time the server's handlers are in place.
+
+    Only in the main thread (signals are delivered nowhere else; a test
+    client runs the lifespan in another), and only over a handler somebody
+    installed: with the default one in place nothing is serving gracefully and
+    there is nothing to get ahead of. Returns the undo.
+    """
+    if threading.current_thread() is not threading.main_thread():
+        return lambda: None
+
+    def announce() -> None:
+        if lifecycle.begin(deadline=lifecycle.HARD_SECONDS):
+            log.info("stopping: ending the streams and the background work")
+        stop_background()
+
+    hooked: dict[int, tuple[object, object]] = {}
+    for signum in (signal.SIGTERM, signal.SIGINT):
+        previous = signal.getsignal(signum)
+        if not callable(previous):
+            continue
+
+        def handler(received, frame, previous=previous) -> None:
+            with contextlib.suppress(RuntimeError):  # the loop has closed
+                loop.call_soon_threadsafe(announce)
+            previous(received, frame)
+
+        signal.signal(signum, handler)
+        hooked[signum] = (handler, previous)
+
+    def unhook() -> None:
+        for signum, (handler, previous) in hooked.items():
+            # Only if it is still ours: the server may have restored its own.
+            if signal.getsignal(signum) is handler:
+                signal.signal(signum, previous)
+
+    return unhook
 
 
 def create_app() -> FastAPI:

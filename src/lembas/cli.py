@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 
 from lembas import __version__
 from lembas.config import settings
+from lembas.services import lifecycle
 
 app = typer.Typer(
     help="LLeMbas - a Middle-earth themed web UI for your language models.",
@@ -39,6 +40,11 @@ def serve(
         # whole history; anything larger closes that socket (1009), and the
         # device dials in again.
         ws_max_size=WS_MAX_BYTES,
+        # A stop: the streams end and the replies are kept by the application
+        # itself, as soon as the signal arrives (services/lifecycle.py). This
+        # is what is left -- a request still being answered gets this long to
+        # finish before it is cancelled, instead of for ever.
+        timeout_graceful_shutdown=int(lifecycle.GRACEFUL_SECONDS),
         # Access logs duplicate what the application already logs and drown out
         # anything useful during development.
         access_log=settings.log_level == "debug",

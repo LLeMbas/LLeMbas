@@ -57,9 +57,9 @@ from lembas.api.v2._common import Me, owned_chat, owned_message
 from lembas.db.models import Chat, Message
 from lembas.db.session import session_scope
 from lembas.services import generation as generation_service
+from lembas.services import lifecycle, sse, team_run, tree_view
 from lembas.services import metrics as metrics_service
 from lembas.services import progress as progress_service
-from lembas.services import sse, team_run, tree_view
 from lembas.services import steps as steps_service
 
 router = APIRouter()
@@ -77,7 +77,8 @@ async def stream(caller: Me, db: Db, chat_id: str, message_id: str) -> Streaming
     chat = owned_chat(db, chat_id, caller.user)
     owned_message(db, chat, message_id)
     return StreamingResponse(
-        follow_json(chat_id, message_id),
+        # As the page's stream: see `api/chats.py:stream_message`.
+        lifecycle.guard(follow_json(chat_id, message_id), grace=lifecycle.DRAIN_SECONDS),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache, no-transform",

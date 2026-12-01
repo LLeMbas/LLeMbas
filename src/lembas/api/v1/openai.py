@@ -54,6 +54,7 @@ from lembas.api.v1._common import error_response
 from lembas.config import settings
 from lembas.db.models import MODEL_CHAT, MODEL_EMBEDDING, MODEL_KINDS, Connection, Model, User
 from lembas.security.api_tokens import ModelsCaller
+from lembas.services import lifecycle, transport
 from lembas.services.llm import sse
 from lembas.services.llm.openai_client import (
     Endpoint,
@@ -380,6 +381,14 @@ def _refusal(db: DBSession, user: User, model: Model | None = None) -> str:
     return ""
 
 
+def _unreached(exc: Exception) -> str:
+    """A relayed call that failed in transit: not reached, or -- a different
+    thing -- answered with a body that could not be decoded."""
+    return transport.said(
+        exc, "the model's server", unreached=f"The model's server could not be reached: {exc}"
+    )
+
+
 def _body_for(served: Served, body: dict[str, Any]) -> dict[str, Any]:
     """The upstream request: the client's, on the upstream's model id, with the
     model's own defaults under anything the client set."""
@@ -508,7 +517,7 @@ async def chat_completions(request: Request, db: Db, caller: ModelsCaller):
             data = response.json()
         except httpx.RequestError as exc:
             return error_response(
-                502, f"The model's server could not be reached: {exc}", "upstream_error"
+                502, _unreached(exc), "upstream_error"
             )
         except ValueError:
             return error_response(
@@ -543,7 +552,7 @@ async def chat_completions(request: Request, db: Db, caller: ModelsCaller):
         await client.aclose()
         _release(user_id, model_row_id)
         return error_response(
-            502, f"The model's server could not be reached: {exc}", "upstream_error"
+            502, _unreached(exc), "upstream_error"
         )
     if upstream_response.status_code >= 400:
         await upstream_response.aread()
@@ -620,6 +629,23 @@ def _once(*steps: Callable[[], Awaitable[None] | None]) -> Callable[[], Awaitabl
     return run
 
 
+# The last frame of a reply the instance stopped under: OpenAI's error shape,
+# with a status a client retries on. No `[DONE]` after it.
+STOPPING_FRAME = (
+    "data: "
+    + json.dumps(
+        {
+            "error": {
+                "message": "The server is restarting; this reply was cut off. Try again.",
+                "type": "server_error",
+                "code": 503,
+            }
+        }
+    )
+    + "\n\n"
+).encode()
+
+
 class _Relay(StreamingResponse):
     """A stream whose cleanup runs even if its body is never read.
 
@@ -634,7 +660,10 @@ class _Relay(StreamingResponse):
 
     def __init__(self, body: AsyncIterator[bytes], cleanup: Callable[[], Awaitable[None]]) -> None:
         super().__init__(
-            body,
+            # Cut when the instance stops, and said to be cut: a stream that
+            # merely ended would read as a finished reply to a client that
+            # does not insist on `[DONE]`.
+            lifecycle.guard(body, farewell=STOPPING_FRAME),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
@@ -758,7 +787,7 @@ async def embeddings(request: Request, db: Db, caller: ModelsCaller):
         data = response.json()
     except httpx.RequestError as exc:
         return error_response(
-            502, f"The model's server could not be reached: {exc}", "upstream_error"
+            502, _unreached(exc), "upstream_error"
         )
     except ValueError:
         return error_response(502, "The model's server answered with something that is not JSON.")

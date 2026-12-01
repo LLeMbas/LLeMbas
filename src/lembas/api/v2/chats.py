@@ -21,9 +21,9 @@ from lembas.db.models import KIND_CHAT, KINDS, Chat, Message
 from lembas.services import activity as activity_service
 from lembas.services import chat as chat_service
 from lembas.services import generation as generation_service
+from lembas.services import lifecycle, team_run
 from lembas.services import phone as phone_service
 from lembas.services import subagents as subagents_rules
-from lembas.services import team_run
 from lembas.web.i18n import t
 
 router = APIRouter()
@@ -540,7 +540,9 @@ async def activity_events(caller: Me, db: Db, chat_id: str) -> StreamingResponse
     `version`, where a stream does not suit)."""
     chat = owned_chat(db, chat_id, caller.user)
     return StreamingResponse(
-        _activity_frames(chat.id, caller.user.id),
+        # Ends when the instance stops; the app opens it again, as it does
+        # after any drop (services/lifecycle.py).
+        lifecycle.guard(_activity_frames(chat.id, caller.user.id)),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache, no-transform",

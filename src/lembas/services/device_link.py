@@ -1209,6 +1209,27 @@ def unregister(link: Link) -> None:
         del LINKS[link.token_id]
 
 
+# "Going away": the instance is stopping. Deliberately not 1008 or a 44xx
+# code -- a device reads those as "stop dialling" -- so every device dials in
+# again by itself once the instance is back.
+CLOSE_GOING_AWAY = 1001
+
+
+async def shutdown() -> None:
+    """The instance is stopping: every linked device is told so, at once and
+    together, before the server closes the sockets under them. A reply that
+    was following a device is stopped and marked interrupted by
+    `generation.shutdown`, as before; this only says goodbye."""
+    links = [link for link in LINKS.values() if not link.closed]
+
+    async def bye(link: Link) -> None:
+        with contextlib.suppress(Exception):
+            await link.close(CLOSE_GOING_AWAY, "the instance is stopping")
+
+    if links:
+        await asyncio.gather(*(bye(link) for link in links))
+
+
 def hello_protocol(hello: dict[str, Any]) -> int:
     """The protocol a device's hello says, or 0 for none or nonsense."""
     try:

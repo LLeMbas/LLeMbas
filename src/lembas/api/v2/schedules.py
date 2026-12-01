@@ -46,9 +46,9 @@ from lembas.api.v2 import serialise
 from lembas.api.v2._common import Me, MeOrDevice, calling_device, need
 from lembas.db.models import Message, Schedule, ScheduleRun, User
 from lembas.db.session import session_scope
+from lembas.services import lifecycle, sse
 from lembas.services import reports as reports_service
 from lembas.services import schedules as schedules_service
-from lembas.services import sse
 from lembas.services.schedule import clock, runner, runs
 from lembas.services.schedule import models as models_service
 from lembas.services.schedule import rule as rule_service
@@ -554,7 +554,12 @@ async def events(caller: Me, db: Db) -> StreamingResponse:
     user_id = caller.user.id
 
     return StreamingResponse(
-        _events(user_id, scheduled=allowed, token_id=getattr(caller.token, "id", "") or ""),
+        # Ends when the instance stops, plainly, as it does for an account
+        # signed out: the app's reconnect is what brings it back
+        # (services/lifecycle.py).
+        lifecycle.guard(
+            _events(user_id, scheduled=allowed, token_id=getattr(caller.token, "id", "") or "")
+        ),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache, no-transform",

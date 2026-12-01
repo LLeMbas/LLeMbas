@@ -41,6 +41,7 @@ from lembas.services import (
     data_groups,
     device_link,
     interaction,
+    lifecycle,
     model_prefs,
     prefix,
     settings_store,
@@ -1553,7 +1554,12 @@ async def stream_message(
         raise HTTPException(status.HTTP_404_NOT_FOUND, t("That message no longer exists."))
 
     return StreamingResponse(
-        _follow(chat.id, message.id),
+        # Ended when the instance stops (services/lifecycle.py): by itself,
+        # with its last frame, as soon as the reply has been stopped and
+        # written; cut after the grace otherwise, and the page's own
+        # reconnect takes it from there. Never a `close` without a `done`:
+        # the page would stop following a reply it has not finished drawing.
+        lifecycle.guard(_follow(chat.id, message.id), grace=lifecycle.DRAIN_SECONDS),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache, no-transform",

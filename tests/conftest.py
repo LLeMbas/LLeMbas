@@ -78,6 +78,18 @@ def fresh_snapshots() -> Iterator[None]:
 
 
 @pytest.fixture(autouse=True)
+def fresh_lifecycle() -> Iterator[None]:
+    """The instance is running at the start of every test: the "stopping" flag
+    (services/lifecycle.py) is process-wide, and a lifespan that ended in one
+    test would otherwise end every stream the next one opens."""
+    from lembas.services import lifecycle
+
+    lifecycle.reset()
+    yield
+    lifecycle.reset()
+
+
+@pytest.fixture(autouse=True)
 def fresh_generation_registry() -> Iterator[None]:
     """Empty the in-flight reply registry between tests.
 
