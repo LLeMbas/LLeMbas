@@ -27,6 +27,7 @@ from urllib.parse import urljoin, urlparse, urlunparse
 import httpx
 import nh3
 
+from lembas import __version__
 from lembas.services import transport
 
 log = logging.getLogger(__name__)
@@ -40,7 +41,9 @@ TIMEOUT = 20.0
 
 # Sent because a plain httpx user agent is blocked by a good number of sites,
 # and being honest about what this is beats impersonating a browser.
-USER_AGENT = "Mozilla/5.0 (compatible; LLeMbas/1.0; +https://llembas.eu)"
+# The identity is the family's one form, `llembas-<product>/<version>`, inside
+# the "compatible" shape those sites let through.
+USER_AGENT = f"Mozilla/5.0 (compatible; llembas-server/{__version__}; +https://llembas.eu)"
 
 # <head> goes wholesale, which takes script, style and the title with it. The
 # title is pulled out of the raw HTML first, so removing it here is what stops

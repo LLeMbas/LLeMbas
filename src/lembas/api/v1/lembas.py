@@ -286,6 +286,7 @@ async def complete(request: Request, db: Db, caller: CompleteCaller):
             "completions are under way for this account. Nothing is wrong: cancel the "
             "one before, or wait a moment.",
             "rate_limit_error",
+            retry_after=1,
         )
 
     ask = _ask(model, fields, max_tokens, context=chunks)

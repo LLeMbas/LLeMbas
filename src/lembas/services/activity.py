@@ -627,10 +627,16 @@ def outputs(db, chat: Chat) -> list[dict[str, Any]]:
 async def chat_agents(db, chat: Chat) -> list[dict[str, Any]]:
     """The agents of any chat: from the device for an agent chat, else here."""
     if chat.device_token_id:
+        from lembas.db.session import release
         from lembas.services import device_link
 
+        # The device is asked, and may take its fifteen seconds to answer: the
+        # caller's session does not keep a pooled connection for that long.
+        # Once a second per open activity panel, it would add up.
+        token_id, session_id = chat.device_token_id, chat.device_session_id
+        release(db)
         try:
-            raw = await device_link.list_jobs(chat.device_token_id, chat.device_session_id)
+            raw = await device_link.list_jobs(token_id, session_id)
         except (device_link.DeviceError, device_link.LinkClosed, TimeoutError):
             return []
         return device_agents(raw)

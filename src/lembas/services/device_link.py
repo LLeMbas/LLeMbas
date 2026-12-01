@@ -56,6 +56,15 @@ log = logging.getLogger(__name__)
 PROTOCOL = 3
 PROTOCOLS = (3,)
 PROTOCOL_REFUSAL = "update LLeMbas CLI to 2.0"
+# The oldest version of each client this server works with, said in discovery
+# (`/.well-known/lembas.json`, `min_clients`): a client older than its entry
+# tells its person to update instead of failing somewhere less obvious.
+# Product -> `X.Y.Z` or `X.Y.Z-beta.N`. **Empty: no client is too old.** To
+# raise one, add the line -- `"cli": "2.1.0"` -- in the release that stops
+# working with anything older, and say so in the changelog; a product with no
+# entry has no floor. Never lower than a version that has actually shipped.
+CLIENT_PRODUCTS = ("cli", "desktop", "android", "nvim", "vscode", "tty")
+MIN_CLIENTS: dict[str, str] = {}
 ACP_VERSION = 1
 HELLO_WAIT = 15.0
 
@@ -74,6 +83,15 @@ HARNESS_TURNS = "harness_turns"
 
 # Close codes the device reads as "stop dialling": the token is done.
 CLOSE_REFUSED = 4403
+# "Replaced": a newer link of the same device token has taken this one's
+# place. A code of its own, because the device must NOT dial again on it: two
+# programs holding one token (a copied configuration, a cloned machine) would
+# otherwise close each other about once a second, for ever.
+CLOSE_REPLACED = 4409
+# How often the device is sent `_lembas/ping` once it is linked, so that it can
+# tell a link that has died silently from one with nothing to say: a minute
+# without a frame is three missed.
+PING_SECONDS = 20.0
 CLOSE_PROTOCOL = 4400
 
 
@@ -1199,7 +1217,7 @@ async def register(link: Link) -> None:
     if earlier is not None and earlier is not link:
         earlier.dropped()
         with contextlib.suppress(Exception):
-            await earlier.close(1000, "replaced by a newer link")
+            await earlier.close(CLOSE_REPLACED, "replaced by a newer link")
     LINKS[link.token_id] = link
 
 
@@ -1228,6 +1246,18 @@ async def shutdown() -> None:
 
     if links:
         await asyncio.gather(*(bye(link) for link in links))
+
+
+async def keep_alive(link: Link, every: float = PING_SECONDS) -> None:
+    """`_lembas/ping` every `every` seconds for as long as the link is open: a
+    notification with no parameters and no answer. A device that does not
+    know it ignores it, as it does any notification it has no handler for."""
+    while not link.closed:
+        await asyncio.sleep(every)
+        try:
+            await link.notify("_lembas/ping", {})
+        except Exception:  # the socket is gone; the reader ends the link
+            return
 
 
 def hello_protocol(hello: dict[str, Any]) -> int:

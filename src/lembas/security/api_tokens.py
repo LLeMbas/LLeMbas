@@ -330,13 +330,34 @@ def require_token(scope: str, *also: str, bucket: str = ""):
         if last is not None and last.tzinfo is None:
             last = last.replace(tzinfo=UTC)
         if last is None or (now - last).total_seconds() > 60:
-            token.last_used_at = now
-            token.last_used_ip = (request.client.host if request.client else "")[:45]
+            note_use(token, request, now=now)
             db.commit()
         request.state.api_caller = Caller(user=user, token=token)
         return Caller(user=user, token=token)
 
     return guard
+
+
+AGENT_CHARS = 200
+
+
+def clean_agent(value: str | None) -> str:
+    """A `User-Agent` as it is kept: printable, one line, at most
+    `AGENT_CHARS`. It is whatever the client chose to send."""
+    text = "".join(ch if ch.isprintable() else " " for ch in (value or ""))
+    return " ".join(text.split())[:AGENT_CHARS]
+
+
+def note_use(token: ApiToken, connection, *, now: datetime | None = None) -> None:
+    """This token was used just now, from this address, by this program.
+    `connection`: the request or the WebSocket. Does not commit."""
+    token.last_used_at = now or datetime.now(UTC)
+    client = getattr(connection, "client", None)
+    token.last_used_ip = (client.host if client else "")[:45]
+    agent = clean_agent(connection.headers.get("user-agent"))
+    # A use that names no program does not erase the one that did.
+    if agent:
+        token.last_used_agent = agent
 
 
 def require_live_token():

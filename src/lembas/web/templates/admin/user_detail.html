@@ -196,6 +196,7 @@
         <td>
           {{ (t("app") if is_app(token) else t("device")) if token.kind == "device" else t("personal") }}
           {% if token.device_host %}<br><span class="text-xs faint">{{ token.device_host }}</span>{% endif %}
+          {% if token.last_used_agent %}<br><span class="text-xs faint">{{ token.last_used_agent }}</span>{% endif %}
           {% if token.id in linked %}<br><span class="badge badge--success">{{ t("linked now") }}</span>{% endif %}
         </td>
         <td class="text-xs">{{ token.scopes_json | join(", ") }}</td>

@@ -3,6 +3,75 @@
 What changed in each release of the LLeMbas server. The release notes are also
 at <https://llembas.eu/changelog.html>.
 
+## Unreleased
+
+### Fixed
+
+- **Stopping the server takes seconds, not a minute and a half.** With an app,
+  a browser tab or a linked device connected, a stop waited on their open
+  streams until the service manager killed the process: the server runs the
+  application's shutdown only after every connection has closed, and a stream
+  of events never closes by itself. The stop signal is now heard first. Every
+  event stream ends (the apps' `/api/v2/events` and activity streams plainly,
+  so the app reconnects as after any drop); a reply being written is stopped,
+  kept and marked interrupted as before -- but while its followers are still
+  connected, so the page and the apps get its last frames; a streamed `/v1`
+  completion ends with an error frame (`503`, `server_error`) instead of a
+  body that merely stops and reads as a finished reply; linked devices are
+  closed with `1001`. A request still running after 8 seconds is cancelled,
+  and the process ends itself 25 seconds after the signal whatever is left.
+- **Deleting a chat no longer fails now and then with "database is locked".**
+  A transaction that wrote the blob store first, read the main database and
+  then wrote it was refused at once -- whatever the busy timeout -- if anything
+  else (the search indexer, a chat being named) had committed in between.
+  Deleting a chat that holds a file a device showed is that order. A write
+  transaction now takes its lock on both files when it begins
+  (`BEGIN IMMEDIATE`); reads are unaffected.
+- **The audit log no longer takes a second database connection while its
+  caller holds one**, which under load left requests waiting on each other
+  for thirty seconds. What is recorded, and that a refused attempt stays on
+  record, is unchanged; an event written in the middle of an uncommitted
+  change now commits or rolls back with that change instead of being lost.
+- **A request no longer holds a database connection while it waits on another
+  server**: `/v1/chat/completions`, `/v1/embeddings`, `/api/v1/search`,
+  `/api/v1/fetch`, compacting a chat, and the activity panel of an agent chat
+  asking its device. A burst of parallel completions and searches could take
+  most of the pool for as long as the slowest took.
+- **A server that answered with something unreadable is no longer said to be
+  unreachable.** A body that could not be decoded was reported as "Could not
+  reach ..." by fetching a page, a watched page, the search providers, MCP
+  servers, custom tools and the `/v1` relay. It now says the server answered
+  and its answer could not be read.
+- **Two programs holding the same device token no longer close each other
+  once a second for ever.** The link replaced by a newer one is closed with
+  its own code, `4409`, on which a device does not dial again (it was a plain
+  `1000`). `4403` stays "this token is refused".
+- **Every `429` says `Retry-After`**: too many device logins from one address
+  and a throttled sign-in say the real wait; "too many replies at once" on
+  `/v1` and in the web interface says a short one.
+- **Every event stream says something within fifteen seconds.** The keepalive
+  comment was decided at the fifteenth second of silence and sent up to two
+  seconds later; it is now sent after twelve.
+
+### Added
+
+- **A linked device is sent `_lembas/ping` every 20 seconds** (a notification:
+  nothing answers it, and a device that does not know it ignores it), so a
+  device can tell a link that died silently from one with nothing to say.
+- **Which program last used a token** -- its `User-Agent`, such as
+  `llembas-cli/2.0.0` -- is recorded with the token's last use and shown under
+  Settings → Devices and on an account's page in Admin. It is the client's own
+  word, shown as text, and is not part of `/api/v2`.
+- **`min_clients` in `/.well-known/lembas.json`**: the oldest version of each
+  client (`cli`, `desktop`, `android`, `nvim`, `vscode`, `tty`) this server
+  works with. Empty in this release: no client is too old.
+
+### Changed
+
+- The server's own requests for pages, MCP servers and custom tools identify
+  as `llembas-server/<version>` (inside the same "compatible" form as before).
+- A link dial-in counts as a use of the device's token ("last used").
+
 ## 2.0.0-beta.23 — 2026-11-28
 
 ### Fixed

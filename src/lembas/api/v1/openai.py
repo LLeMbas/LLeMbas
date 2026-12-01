@@ -50,7 +50,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy.orm import Session as DBSession
 
 from lembas.api.deps import Db
-from lembas.api.v1._common import error_response
+from lembas.api.v1._common import BUSY_RETRY_AFTER, error_response
 from lembas.config import settings
 from lembas.db.models import MODEL_CHAT, MODEL_EMBEDDING, MODEL_KINDS, Connection, Model, User
 from lembas.db.session import release
@@ -482,7 +482,9 @@ async def chat_completions(request: Request, db: Db, caller: ModelsCaller):
     if refused := _key_refusal(caller, served):
         return error_response(403, refused, "permission_error")
     if reason := _refusal(db, caller.user, served.model):
-        return error_response(429, reason, "rate_limit_error")
+        return error_response(
+            429, reason, "rate_limit_error", retry_after=BUSY_RETRY_AFTER
+        )
     model_row_id, token_id = served.model.id, caller.token.id
 
     endpoint = Endpoint.from_connection(served.connection)
@@ -775,7 +777,9 @@ async def embeddings(request: Request, db: Db, caller: ModelsCaller):
     if refused := _key_refusal(caller, served):
         return error_response(403, refused, "permission_error")
     if reason := _refusal(db, caller.user, served.model):
-        return error_response(429, reason, "rate_limit_error")
+        return error_response(
+            429, reason, "rate_limit_error", retry_after=BUSY_RETRY_AFTER
+        )
     upstream = {**body, "model": served.model.model_id}
     started = time.monotonic()
     release(db)  # not held through the call upstream; see `chat_completions`

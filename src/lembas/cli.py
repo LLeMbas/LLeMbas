@@ -40,6 +40,11 @@ def serve(
         # whole history; anything larger closes that socket (1009), and the
         # device dials in again.
         ws_max_size=WS_MAX_BYTES,
+        # WebSocket pings, said rather than left to the server's defaults,
+        # which they equal: a peer that does not answer one within twenty
+        # seconds is gone, and its socket is closed.
+        ws_ping_interval=20.0,
+        ws_ping_timeout=20.0,
         # A stop: the streams end and the replies are kept by the application
         # itself, as soon as the signal arrives (services/lifecycle.py). This
         # is what is left -- a request still being answered gets this long to

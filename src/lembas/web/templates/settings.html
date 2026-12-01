@@ -746,6 +746,8 @@
                     {% if device.id in linked_now %}<span class="badge badge--success">{{ t("linked now") }}</span>{% endif %}
                     <div class="text-xs faint">
                       {{ device.device_host or "?" }}{% if device.client %} · {{ device.client }}{% endif %} ·
+                      {# What the program last said it is (its User-Agent): the client's own words, escaped. #}
+                      {% if device.last_used_agent %}<span data-testid="device-agent">{{ device.last_used_agent }}</span> ·{% endif %}
                       {{ t("last used %(when)s", when=device.last_used_at.strftime("%Y-%m-%d %H:%M")) if device.last_used_at else t("never used") }}
                     </div>
                   </div>
@@ -772,6 +774,7 @@
                     <strong>{{ app.name }}</strong>
                     <div class="text-xs faint">
                       {{ app.device_host or "?" }}{% if app.client %} · {{ app.client }}{% endif %} ·
+                      {% if app.last_used_agent %}<span data-testid="device-agent">{{ app.last_used_agent }}</span> ·{% endif %}
                       {{ t("last used %(when)s", when=app.last_used_at.strftime("%Y-%m-%d %H:%M")) if app.last_used_at else t("never used") }}
                     </div>
                   </div>

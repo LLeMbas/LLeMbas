@@ -103,7 +103,7 @@ async def login(
             summary=f"sign-in for {email} refused: too many failures",
             db=db,
         )
-        return _login_page(
+        throttled = _login_page(
             request,
             db,
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -114,6 +114,9 @@ async def login(
             email=email,
             next=_safe_next(next),
         )
+        # The same number for a program as the sentence gives a person.
+        throttled.headers["Retry-After"] = str(int(wait) + 1)
+        return throttled
 
     # Through the identity seam: the instance's own accounts today, an
     # external backend later -- see security/identity.py.

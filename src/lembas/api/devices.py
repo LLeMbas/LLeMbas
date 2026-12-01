@@ -28,7 +28,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from lembas import __version__
 from lembas.api.deps import Db, RequiredUser
 from lembas.security import api_tokens, permissions
-from lembas.services import audit, harness_spec, local_device
+from lembas.services import audit, harness_spec, lifecycle, local_device
 from lembas.services import devices as devices_service
 from lembas.web import i18n
 from lembas.web.templating import render
@@ -75,6 +75,9 @@ async def discovery(request: Request) -> JSONResponse:
             # `protocols`.
             "protocol": device_link.PROTOCOL,
             "protocols": list(device_link.PROTOCOLS),
+            # The oldest client of each kind this server works with; empty
+            # while there is none (`device_link.MIN_CLIENTS`).
+            "min_clients": dict(device_link.MIN_CLIENTS),
             "harness_spec": harness_spec.version(),
             "base_url": base,
             "api": {
@@ -109,15 +112,17 @@ _ASKED: dict[str, deque[float]] = {}
 CODES_PER_TEN_MINUTES = 10
 
 
-def _too_many(ip: str) -> bool:
+def _too_many(ip: str) -> int:
+    """Seconds until this address may ask for another code, else 0. Counts
+    the asking."""
     now = time.monotonic()
     window = _ASKED.setdefault(ip, deque())
     while window and window[0] <= now - 600:
         window.popleft()
     if len(window) >= CODES_PER_TEN_MINUTES:
-        return True
+        return max(1, int(600 - (now - window[0])) + 1)
     window.append(now)
-    return False
+    return 0
 
 
 async def _fields(request: Request) -> dict[str, Any]:
@@ -133,18 +138,25 @@ async def _fields(request: Request) -> dict[str, Any]:
     return {key: value for key, value in form.items() if isinstance(value, str)}
 
 
-def _oauth_error(error: str, description: str = "", status_code: int = 400) -> JSONResponse:
+def _oauth_error(
+    error: str, description: str = "", status_code: int = 400, *, retry_after: int = 0
+) -> JSONResponse:
     body = {"error": error}
     if description:
         body["error_description"] = description
-    return JSONResponse(body, status_code=status_code, headers={"Cache-Control": "no-store"})
+    headers = {"Cache-Control": "no-store"}
+    if retry_after:
+        headers["Retry-After"] = str(retry_after)
+    return JSONResponse(body, status_code=status_code, headers=headers)
 
 
 @router.post("/api/device/code")
 async def device_code(request: Request, db: Db) -> JSONResponse:
     ip = request.client.host if request.client else ""
-    if _too_many(ip):
-        return _oauth_error("slow_down", "Too many device logins from this address.", 429)
+    if wait := _too_many(ip):
+        return _oauth_error(
+            "slow_down", "Too many device logins from this address.", 429, retry_after=wait
+        )
     fields = await _fields(request)
     scopes = str(fields.get("scope") or "").split() or [api_tokens.SCOPE_MODELS]
     agent_scopes = str(fields.get("agent_scope") or "").split()
@@ -204,7 +216,7 @@ async def device_token(request: Request, db: Db) -> JSONResponse:
         summary=f"{token.name} was signed in",
         detail={"host": token.device_host, "scopes": token.scopes_json,
                 "agent_token": result.agent_token.id if result.agent_token else ""},
-                db=db,
+        db=db,
     )
     body: dict[str, Any] = {
         "access_token": result.raw,
@@ -292,6 +304,10 @@ async def device_link_socket(websocket: WebSocket) -> None:
         if found is not None:
             token, user = found
             token_id, user_id, name, email = token.id, user.id, token.name, user.email
+            if allowed:
+                # A link is a use of the token: when, from where, and by which
+                # program (its `User-Agent`), for the Devices list.
+                api_tokens.note_use(token, websocket)
     if not allowed:
         # Accepted and closed with the refusal code, so the device can tell "this
         # token is done" (stop dialling) from "the network dropped" (dial again).
@@ -339,6 +355,10 @@ async def device_link_socket(websocket: WebSocket) -> None:
             if link.hello or reading.done():
                 break
             await asyncio.sleep(0.1)
+        if link.closed or lifecycle.stopping():
+            # Replaced by a newer link, or the instance is stopping, while the
+            # hello was awaited: that close has been sent, and it is the reason.
+            return
         # A 1.x CLI (protocol 1 or 2) is refused with the code it reads as
         # "stop dialling" and what to do about it; so is a hello that never came.
         if device_link.hello_protocol(link.hello) not in device_link.PROTOCOLS:
@@ -353,9 +373,14 @@ async def device_link_socket(websocket: WebSocket) -> None:
         # ... and what its harness did by itself while this instance was not
         # listening, for the few chats it most likely happened in.
         catching = asyncio.create_task(device_link.catch_up(link))
-        await reading
-        sending.cancel()
-        catching.cancel()
+        # ... and a word every twenty seconds, so silence means something.
+        pinging = asyncio.create_task(device_link.keep_alive(link))
+        try:
+            await reading
+        finally:
+            sending.cancel()
+            catching.cancel()
+            pinging.cancel()
     except Exception:  # one device's link, not the app
         log.warning("device link for %s ended badly", name, exc_info=True)
     finally:

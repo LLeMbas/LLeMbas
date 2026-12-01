@@ -60,7 +60,7 @@ PERMISSION = "schedule.use"
 EVENT_POLL_SECONDS = 2.0
 # How soon a reply that started is said on the person's stream.
 REPLY_POLL_SECONDS = 0.25
-KEEPALIVE_SECONDS = 15.0
+KEEPALIVE_SECONDS = sse.KEEPALIVE_AFTER
 
 
 def _owned(db, schedule_id: str, user: User) -> Schedule:

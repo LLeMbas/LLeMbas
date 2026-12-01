@@ -58,6 +58,10 @@ class ApiToken(UUIDPrimaryKey, Timestamps, Base):
 
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_used_ip: Mapped[str] = mapped_column(String(45), default="")
+    # The `User-Agent` of that use: which program, in which version, is behind
+    # the token now ("llembas-cli/2.0.0"). What the client said about itself --
+    # untrusted text, shown escaped under Devices and nowhere in the API.
+    last_used_agent: Mapped[str] = mapped_column(String(200), default="")
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

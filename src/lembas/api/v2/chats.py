@@ -579,7 +579,7 @@ async def _activity_frames(chat_id: str, user_id: str):
             payload = {"version": sent, "summary": view["summary"]}
             yield sse.event("activity", json.dumps(payload, separators=(",", ":")))
             last = time.monotonic()
-        elif time.monotonic() - last > 15:
+        elif time.monotonic() - last > sse.KEEPALIVE_AFTER:
             yield sse.KEEPALIVE
             last = time.monotonic()
         await asyncio.sleep(ACTIVITY_POLL)

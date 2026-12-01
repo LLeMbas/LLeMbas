@@ -74,7 +74,7 @@ router = APIRouter(prefix="/api/chats", tags=["chats"])
 
 # Seconds of silence before a comment frame is sent to hold the connection open.
 # Well under nginx's 60s default; see services/sse.py:KEEPALIVE.
-KEEPALIVE_AFTER = 15.0
+KEEPALIVE_AFTER = sse.KEEPALIVE_AFTER
 
 # How often the metrics chips are re-sent when nothing else has changed. The
 # reply's version does not move while a tool runs on the far machine, but its
@@ -1394,7 +1394,10 @@ def _refuse_extra_reply(db: DBSession, chat: Chat | None, user: User) -> None:
     over by using the obvious button is not a quota.
     """
     if busy := _too_many_replies(db, chat, user):
-        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, busy)
+        # No telling when one of them ends: a short pause, then ask again.
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS, busy, headers={"Retry-After": "5"}
+        )
 
 
 def _from_phone(db: DBSession, chat: Chat, message: Message) -> None:
