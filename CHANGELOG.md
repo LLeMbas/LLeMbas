@@ -9,8 +9,8 @@ at <https://llembas.eu/changelog.html>.
 
 Harness spec **3.12.0** (pinned from LLeMbas CLI 2.0.0-beta.18): *LLeMbas connection 1*, one way
 for every product to connect, and *a terminal as the client* — the terminal tools are the CLI's
-alone and never offered by the server. Goes out with Desktop 1.0.0-beta.18 and Android
-1.0.0-beta.17.
+alone and never offered by the server. Goes out with Desktop 1.0.0-beta.18;
+Android 1.0.0-beta.17 follows.
 
 ### Fixed
 
