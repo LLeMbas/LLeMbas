@@ -29,7 +29,23 @@ def _configure_sqlite(dbapi_connection, connection_record) -> None:
     - foreign_keys is OFF by default in SQLite, so every ondelete= in the models
       would be decoration without this.
     - busy_timeout makes concurrent writers wait rather than fail instantly.
+    - A write transaction begins with `BEGIN IMMEDIATE` (see below).
     """
+    # The driver opens a transaction by itself before the first statement that
+    # writes -- reads before it run outside any -- and by default it is a
+    # deferred one: each file is locked only when it is first written. With two
+    # files attached that leaves a hole. A transaction that writes the blob
+    # store first, reads the main file (taking its snapshot of it), and then
+    # writes the main file fails at that write with "database is locked" if
+    # anything else committed to the main file in between -- at once, whatever
+    # `busy_timeout` says, because a stale snapshot cannot be upgraded by
+    # waiting. Deleting a chat that holds a shown file is exactly that order,
+    # with the search indexer or a chat's naming as the other writer.
+    # `IMMEDIATE` takes the write lock on every attached file when the
+    # transaction begins: a second writer waits its turn, and nothing later
+    # in the transaction can be refused. Readers are not affected -- a read
+    # still begins nothing.
+    dbapi_connection.isolation_level = "IMMEDIATE"
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA journal_mode=WAL")
     cursor.execute("PRAGMA foreign_keys=ON")
