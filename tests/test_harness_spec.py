@@ -777,6 +777,14 @@ PENDING = {
     "keeps the same rules in tests/test_prefix.py, test_compaction.py and test_plans.py",
     "fs_access": "run in tests/test_fs_access.py",
     "instructions": "run in tests/test_workspace.py",
+    "terminal": "spec 3.12.0, a terminal as the client: offered by the CLI inside a LLeMbas "
+    "terminal only -- the server never offers terminal_run or terminal_read",
+    "address": "LLeMbas connection 1: the rule is for what connects to a server (CLI, Desktop, "
+    "Android, the editors); the server types no address of its own",
+    "version": "LLeMbas connection 1: judged by the connecting side; the server's share "
+    "(min_clients in discovery, the link's protocols) is run in tests/test_device_link.py",
+    "errors": "LLeMbas connection 1: the sentences a client says; the server's share (close "
+    "codes, the token challenge, Retry-After) is run in tests/test_device_link.py",
     "unidiff": _ON_THE_DEVICE,
     "envelope": _ON_THE_DEVICE,
     "paths": "a chat's paths are the server's tree's (`/home/<name>`), not a device's project "
