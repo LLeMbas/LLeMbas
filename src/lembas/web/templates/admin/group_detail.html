@@ -82,7 +82,7 @@
   #}
   <section class="card">
     <h2 class="card__title">{{ t("Members") }}</h2>
-    <p class="card__lede">{{ t("The one place membership is edited. A user's own page links here rather than offering a second control for the same value.") }}</p>
+    <p class="card__lede">{{ t("Membership is changed here, and nowhere else.") }}</p>
     <div class="checkbox-row">
       {% for person in users %}
       <label class="checkbox">
@@ -121,6 +121,6 @@
       {{ icon("trash", "icon--sm") }} {{ t("Delete this group") }}
     </button>
   </form>
-  <p class="field__hint">{{ t("Members keep their accounts and lose whatever this group granted them. Every share naming this group goes too — nothing cascades to those, so they are deleted explicitly.") }}</p>
+  <p class="field__hint">{{ t("Members keep their accounts and lose whatever this group granted them.") }}</p>
 </section>
 {% endblock %}

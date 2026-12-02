@@ -108,9 +108,7 @@
 </form>
 {% else %}
 <p class="admin-lede">
-  {{ t("%(n)s is the limit. Delete one to add another — past a dozen
-  this is a menu, and a menu on the empty screen is a worse blank page than a
-  blank page.", n=max_suggestions) }}
+  {{ t("%(n)s is the limit. Delete one to add another.", n=max_suggestions) }}
 </p>
 {% endif %}
 {% endblock %}

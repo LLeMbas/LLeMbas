@@ -48,7 +48,7 @@
         <input class="input" id="max_image_edge" name="max_image_edge"
                type="number" min="128" max="8192" step="16"
                value="{{ values.max_image_edge }}">
-        <p class="field__hint">{{ t("Pixels. Images are re-encoded before they are sent, because a phone photo is several megabytes of base64.") }}</p>
+        <p class="field__hint">{{ t("Pixels. Images are made smaller before they are sent, because a photo from a phone is several megabytes.") }}</p>
       </div>
 
       <div class="field">
@@ -61,7 +61,7 @@
         <label class="field__label" for="orphan_hours">{{ t("Keep abandoned uploads for") }}</label>
         <input class="input" id="orphan_hours" name="orphan_hours"
                type="number" min="1" max="8760" step="1" value="{{ values.orphan_hours }}">
-        <p class="field__hint">{{ t("Hours. A file chosen in the composer and never sent. Swept at startup.") }}</p>
+        <p class="field__hint">{{ t("Hours. A file chosen in the composer and never sent is deleted once it is this old, the next time the server starts.") }}</p>
       </div>
     </div>
 

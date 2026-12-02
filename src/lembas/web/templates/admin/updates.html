@@ -128,7 +128,7 @@
   {% elif state.available.notes %}
   <pre class="tool-result__text">{{ state.available.notes }}</pre>
   {% endif %}
-  <p class="field__hint">{{ t("Harness spec: %(have)s here", have=spec) }}{% if state.target_spec and state.target_spec != spec %} · {{ t("%(want)s in %(label)s", want=state.target_spec, label=state.available.label) }}{% endif %}</p>
+  <p class="field__hint">{{ t("Agent specification shared with the LLeMbas CLI: %(have)s here", have=spec) }}{% if state.target_spec and state.target_spec != spec %} · {{ t("%(want)s in %(label)s", want=state.target_spec, label=state.available.label) }}{% endif %}</p>
 
   {#
     The commits between, not just a count. "3 behind" is a number somebody has to
@@ -155,7 +155,7 @@
   {% if state.dirty %}
   <div class="alert alert--warning">
     {{ icon("warning", "icon--sm") }}
-    <span>{{ t("This checkout has uncommitted changes, and updating discards them. Nothing here is meant to be edited in place, so this usually means somebody was debugging on the box.") }}</span>
+    <span>{{ t("Files of this installation were changed by hand, and updating discards those changes. Nothing here is meant to be edited in place, so this usually means somebody was trying something out on the server.") }}</span>
   </div>
   {% endif %}
   {% endif %}
@@ -222,10 +222,7 @@
   {% endif %}
   {% set held = state.newer_major and not helper_guarded %}
   <p class="card__lede">
-    {{ tm("This host has the update helper installed, so the button below writes a
-    request that a systemd unit picks up and runs as root. It always deploys the
-    <strong>%(channel)s</strong> channel — the request carries no ref and
-    no channel, so pressing it is never “deploy something else”.", channel=state.channel) }}
+    {{ tm("This host has the update helper installed, so the button below asks it to update: a system service picks the request up and runs as root. It always installs the <strong>%(channel)s</strong> channel — the button cannot be made to install anything else.", channel=state.channel) }}
   </p>
   {% if auto.wanted and not state.requested %}
   <div class="alert">
@@ -281,11 +278,11 @@
       <select class="select" id="auto-apply" name="auto_apply">
         {% for p in policies %}
         <option value="{{ p }}" {{ 'selected' if auto_values.auto_apply == p }}>
-          {{ {"off": t("Never"), "patch": t("Fixes only (1.2.x)"), "minor": t("Fixes and features (1.x)"), "all": t("Every release")}[p] }}
+          {{ {"off": t("Never"), "patch": t("Fixes only"), "minor": t("Fixes and features"), "all": t("Every release")}[p] }}
         </option>
         {% endfor %}
       </select>
-      <p class="field__hint">{{ t("Judged on the newest release, which is what the helper installs.") }}</p>
+      <p class="field__hint">{{ t("Judged on the newest release, because that is the one installed. A new major version is never installed automatically.") }}</p>
     </div>
     <div class="field">
       <label class="field__label" for="check-every">{{ t("Check every (hours)") }}</label>

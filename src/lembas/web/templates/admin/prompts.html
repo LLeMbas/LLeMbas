@@ -195,7 +195,7 @@
 
 <section class="card">
   <h2 class="card__title">{{ t("Tool descriptions") }}</h2>
-  <p class="card__lede">{{ t("Defined in code — part of the schema sent to the endpoint alongside the prompt, not guidance layered on top of it. They are statements of fact about what each tool does, so they change when the tool does; editing them here would let the text quietly become a lie. A custom tool's description will be editable, because a custom tool is a row rather than a function.") }}</p>
+  <p class="card__lede">{{ t("Built in, and not edited here: each one states what its tool does, so it changes only when the tool does. A custom tool's description is edited on the tool's own page.") }}</p>
   <div class="ref-list">
     {% for tool in registry %}
     <div class="ref-row">

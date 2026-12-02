@@ -679,7 +679,7 @@ async def delete_personal_group(db: Db, user: RequiredUser, group_id: str) -> Re
     )
 
 
-# --- Personalization ---------------------------------------------------------
+# --- Personalisation ---------------------------------------------------------
 @router.post("/personalization")
 async def set_personalization(
     db: Db,
@@ -693,7 +693,7 @@ async def set_personalization(
 
     if not personalization.enabled(db):
         return RedirectResponse(
-            f"/settings?error={quote(i18n.t('Personalization is off here.'))}", status_code=303
+            f"/settings?error={quote(i18n.t('Personalisation is off here.'))}", status_code=303
         )
     user.settings_json = {
         **(user.settings_json or {}),
@@ -701,5 +701,5 @@ async def set_personalization(
     }
     db.commit()
     return RedirectResponse(
-        f"/settings?saved={quote(i18n.t('Personalization saved.'))}", status_code=303
+        f"/settings?saved={quote(i18n.t('Personalisation saved.'))}", status_code=303
     )

@@ -29,7 +29,7 @@
       {% if group.is_default %}<span class="badge badge--leaf">{{ t("default") }}</span>{% endif %}
       <span class="badge">{{ t("%(n)s connections", n=connections[group.id]) }}</span>
       <span class="badge">{{ t("%(n)s chats", n=counts[group.id]["chats"]) }}</span>
-      {% if group.embedding_model_id %}<span class="badge">{{ t("own embedder") }}</span>{% endif %}
+      {% if group.embedding_model_id %}<span class="badge">{{ t("own embedding model") }}</span>{% endif %}
       {% if group.review_model_id %}<span class="badge">{{ t("own reviewer") }}</span>{% endif %}
     </div>
   </a>

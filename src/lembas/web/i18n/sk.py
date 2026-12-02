@@ -344,9 +344,8 @@ MESSAGES.update(
             "Prednosť, nie skladanie: konverzácia, potom zložka, potom model, potom "
             "instancia. Najkonkrétnejší vyhráva úplne."
         ),
-        "Seeds, copied onto a chat when it is created and its own from then on. Anything chosen on the new-chat screen wins over these.": (
-            "Základ, ktorý sa skopíruje na konverzáciu pri vytvorení a odvtedy je jej "
-            "vlastný. Čo vyberiete na obrazovke novej konverzácie, má prednosť."
+        "Starting values: copied onto a chat when it is created, and the chat's own from then on. Anything chosen on the new-chat screen wins over these.": (
+            "Základ, ktorý sa skopíruje na konverzáciu pri vytvorení a odvtedy je jej vlastný. Čo vyberiete na obrazovke novej konverzácie, má prednosť."
         ),
         "A folder set to one kind shows on only that side of the sidebar's switch, and opens the new-chat screen already on that fork.": (
             "Zložka nastavená na jeden druh sa zobrazí len na tej strane prepínača v "
@@ -492,14 +491,11 @@ MESSAGES.update(
         "An administrator bypasses every permission and every quota below.": (
             "Správca obchádza každé oprávnenie a každú kvótu nižšie."
         ),
-        "Edited from the group's own page. One control per value, so a save here cannot undo a save there.": (
-            "Upravuje sa na vlastnej stránke skupiny. Jeden ovládací prvok na hodnotu, "
-            "takže uloženie tu nemôže zrušiť uloženie tam."
+        "Changed on the group's own page.": (
+            "Mení sa na vlastnej stránke skupiny."
         ),
-        "Members keep their accounts and lose whatever this group granted them. Every share naming this group goes too — nothing cascades to those, so they are deleted explicitly.": (
-            "Členovia si svoje účty nechajú a stratia to, čo im táto skupina "
-            "poskytovala. Zmizne aj každé zdieľanie, ktoré túto skupinu menuje — nič "
-            "sa na ne nekaskáduje, takže sa mažú výslovne."
+        "Members keep their accounts and lose whatever this group granted them.": (
+            "Členovia si svoje účty nechajú a stratia to, čo im táto skupina poskytovala."
         ),
         "Model access is separate from permissions: a permission says what somebody may do, this says what they may do it with.": (
             "Prístup k modelom je oddelený od oprávnení: oprávnenie hovorí, čo niekto "
@@ -869,9 +865,8 @@ MESSAGES.update(
         "Turning this off signs them out everywhere at once, rather than waiting for a cookie to expire.": (
             "Vypnutím ich odhlásite všade naraz, namiesto čakania na vypršanie cookie."
         ),
-        "The one place membership is edited. A user's own page links here rather than offering a second control for the same value.": (
-            "Jediné miesto, kde sa upravuje členstvo. Stránka používateľa sem odkazuje, "
-            "namiesto toho, aby pre tú istú hodnotu ponúkala druhý ovládací prvok."
+        "Membership is changed here, and nowhere else.": (
+            "Členstvo sa mení tu a nikde inde."
         ),
         "The whole system message, assembled from what is in the boxes below — including changes you have not saved yet. Your own memories and skills are used, because a preview against invented ones cannot tell you whether it reads well against what is actually there.": (
             "Celá systémová správa, zložená z toho, čo je v poliach nižšie — vrátane "
@@ -879,12 +874,8 @@ MESSAGES.update(
             "schopnosti, pretože náhľad proti vymysleným vám nepovie, či to dobre "
             "sedí oproti tomu, čo tam naozaj je."
         ),
-        "Defined in code — part of the schema sent to the endpoint alongside the prompt, not guidance layered on top of it. They are statements of fact about what each tool does, so they change when the tool does; editing them here would let the text quietly become a lie. A custom tool's description will be editable, because a custom tool is a row rather than a function.": (
-            "Definované v kóde — sú súčasťou schémy, ktorá ide endpointu spolu s "
-            "pokynom, nie vedenie navrstvené nad ňou. Sú to tvrdenia o tom, čo každý "
-            "nástroj robí, takže sa menia, keď sa mení nástroj; ich úprava tu by "
-            "nechala text potichu sa stať lžou. Opis vlastného nástroja sa upravovať "
-            "dá, pretože vlastný nástroj je záznam, nie funkcia."
+        "Built in, and not edited here: each one states what its tool does, so it changes only when the tool does. A custom tool's description is edited on the tool's own page.": (
+            "Vstavané a tu sa neupravujú: každý hovorí, čo jeho nástroj robí, takže sa mení len vtedy, keď sa zmení nástroj. Opis vlastného nástroja sa upravuje na stránke toho nástroja."
         ),
         "Put every prompt back to its built-in wording? Everything you have edited here is lost.": (
             "Vrátiť každý pokyn na jeho zabudovanú formuláciu? Všetko, čo ste tu "
@@ -902,10 +893,8 @@ MESSAGES.update(
             "Sekundy. Po tomto čase odpoveď pokračuje bez odpovede a povie to. Najmenej "
             "minúta, čokoľvek sem napíšete."
         ),
-        "Seconds. This is how late a run can be, not how often anything happens: the finest a schedule can be set to is one minute, so anything under that buys nothing. One indexed query per tick.": (
-            "Sekundy. Je to o tom, ako neskoro beh môže byť, nie ako často sa niečo "
-            "deje: najmenšia jednotka, na akú sa plán dá nastaviť, je jedna minúta, "
-            "takže čokoľvek pod ňou nič neprinesie. Jedna indexovaná otázka na tik."
+        "Seconds. This is how late a run can be, not how often anything happens: the finest a schedule can be set to is one minute, so anything under that buys nothing.": (
+            "Sekundy. Je to o tom, ako neskoro beh môže byť, nie ako často sa niečo deje: najmenšia jednotka, na akú sa plán dá nastaviť, je jedna minúta, takže čokoľvek pod ňou nič neprinesie."
         ),
         "Spent out of the context window on every call. The rest is cut off, and the model is told so.": (
             "Spotrebuje sa z kontextového okna pri každom volaní. Zvyšok sa odreže a "
@@ -924,10 +913,8 @@ MESSAGES.update(
             "Aktualizácia bola vyžiadaná a čaká, kým si ju pomocník prevezme. Služba sa "
             "potom restartuje."
         ),
-        "This checkout has uncommitted changes, and updating discards them. Nothing here is meant to be edited in place, so this usually means somebody was debugging on the box.": (
-            "Tento checkout má nezapísané zmeny a aktualizácia ich zahodí. Nič tu nie je "
-            "určené na úpravu na mieste, takže to obyčajne znamená, že niekto na "
-            "stroji ladil."
+        "Files of this installation were changed by hand, and updating discards those changes. Nothing here is meant to be edited in place, so this usually means somebody was trying something out on the server.": (
+            "Súbory tejto inštalácie niekto ručne zmenil a aktualizácia tie zmeny zahodí. Nič tu nie je určené na úpravu na mieste, takže to obyčajne znamená, že niekto na serveri niečo skúšal."
         ),
         "This was not installed from a git checkout — a container image, or a wheel — so there is nothing here to compare or update. Pull a new image instead.": (
             "Toto nebolo nainštalované z git checkoutu — je to obraz kontejnera alebo "
@@ -996,13 +983,12 @@ MESSAGES.update(
             "Fotografický a pomalý. Najlepší na ľudí, interiéry a produktové zábery "
             "pri 1024 px."
         ),
-        "Pixels. Images are re-encoded before they are sent, because a phone photo is several megabytes of base64.": (
-            "Pixely. Obrázky sa pred poslaním prekódujú, pretože fotka z telefónu je "
-            "niekoľko megabajtov base64."
+        "Pixels. Images are made smaller before they are sent, because a photo from a phone is several megabytes.": (
+            "Pixely. Obrázky sa pred poslaním zmenšia, pretože fotka z telefónu má niekoľko megabajtov."
         ),
         "Megabytes, before anything is done to it.": "Megabajty, pred akoukoľvek úpravou.",
-        "Hours. A file chosen in the composer and never sent. Swept at startup.": (
-            "Hodiny. Súbor vybraný pri písaní a nikdy neposlaný. Zmetá sa pri štarte."
+        "Hours. A file chosen in the composer and never sent is deleted once it is this old, the next time the server starts.": (
+            "Hodiny. Súbor vybraný pri písaní a nikdy neposlaný sa po tomto čase zmaže pri najbližšom štarte servera."
         ),
         "PNG, JPEG, WEBP or GIF, under 2 MB. Without one, the model gets a generated badge whose colour is derived from its id.": (
             "PNG, JPEG, WEBP alebo GIF, do 2 MB. Bez neho model dostane vygenerovaný "
@@ -1149,7 +1135,7 @@ MESSAGES.update(
         'There are no connections yet.': 'Zatiaľ tu nie sú žiadne spojenia.',
         'A connection leaves the default group by being put into another one.': 'Spojenie opustí predvolenú oblasť tak, že ho zaradíte do inej.',
         'Services that read this group': 'Služby, ktoré čítajú túto oblasť',
-        "The embedder is sent the full text of every document, note, skill and report it indexes, and the reviewer is sent every generated picture with its prompt. A group can name its own, so its data does not have to go to the instance's.": 'Model pre vnorenia dostane celý text každého dokumentu, poznámky, schopnosti a správy, ktoré indexuje, a posudzovateľ dostane každý vygenerovaný obrázok aj s jeho zadaním. Oblasť si môže určiť vlastné, aby jej dáta nemuseli ísť k tým, ktoré zvolila inštancia.',
+        "The embedding model is sent the full text of every document, note, skill and report it indexes, and the reviewer is sent every generated picture with its prompt. A group can name its own, so its data does not have to go to the instance's.": "Model pre vnorenia dostane celý text každého dokumentu, poznámky, schopnosti a správy, ktoré indexuje, a posudzovateľ dostane každý vygenerovaný obrázok aj s jeho zadaním. Oblasť si môže určiť vlastné, aby jej dáta nemuseli ísť k tým, ktoré zvolila inštancia.",
         "The instance's choice": 'Voľba inštancie',
         "Changing it leaves this group's search keyword-only until the index is rebuilt on the Extraction page.": 'Po zmene vyhľadáva táto oblasť len podľa kľúčových slov, kým sa index neprestavia na stránke Extrakcia.',
         'Image reviewer': 'Posudzovateľ obrázkov',
@@ -1164,7 +1150,7 @@ MESSAGES.update(
         'Instance groups': 'Oblasti inštancie',
         '%(n)s connections': 'spojenia: %(n)s',
         '%(n)s chats': 'konverzácie: %(n)s',
-        'own embedder': 'vlastné vnorenia',
+        "own embedding model": "vlastný model pre vnorenia",
         'own reviewer': 'vlastný posudzovateľ',
         'New data group name': 'Názov novej dátovej oblasti',
         'Create data group': 'Vytvoriť dátovú oblasť',
@@ -1339,7 +1325,7 @@ MESSAGES.update(
         'Added to every reply, whatever its length.': 'Pripočíta sa ku každej odpovedi bez ohľadu na dĺžku.',
         'Updated to %(version)s.': 'Aktualizované na %(version)s.',
         'What changed': 'Čo sa zmenilo',
-        'Harness spec: %(have)s here': 'Špecifikácia harnessu: tu %(have)s',
+        "Agent specification shared with the LLeMbas CLI: %(have)s here": "Špecifikácia agenta zdieľaná s LLeMbas CLI: tu %(have)s",
         '%(want)s in %(label)s': '%(want)s vo verzii %(label)s',
         'Waiting to install %(label)s.': 'Čaká sa na inštaláciu %(label)s.',
         'Still: %(what)s.': 'Ešte: %(what)s.',
@@ -1354,10 +1340,10 @@ MESSAGES.update(
         'Automatic updates': 'Automatické aktualizácie',
         'Check for releases on a schedule and install the ones the policy allows — only when nothing is running and nobody has been active for a while, and always after a backup. Off by default.': 'Pravidelne hľadať vydania a inštalovať tie, ktoré pravidlo dovolí — len keď nič nebeží a nikto chvíľu nič nerobil, a vždy po zálohe. Predvolene vypnuté.',
         'Install automatically': 'Inštalovať automaticky',
-        'Fixes only (1.2.x)': 'Len opravy (1.2.x)',
-        'Fixes and features (1.x)': 'Opravy a funkcie (1.x)',
+        "Fixes only": "Len opravy",
+        "Fixes and features": "Opravy a funkcie",
         'Every release': 'Každé vydanie',
-        'Judged on the newest release, which is what the helper installs.': 'Posudzuje sa najnovšie vydanie, lebo to pomocník nainštaluje.',
+        "Judged on the newest release, because that is the one installed. A new major version is never installed automatically.": "Posudzuje sa najnovšie vydanie, lebo práve to sa nainštaluje. Nová hlavná verzia sa nikdy neinštaluje automaticky.",
         'Check every (hours)': 'Kontrolovať každých (hodín)',
         'Last checked %(when)s UTC.': 'Naposledy skontrolované %(when)s UTC.',
         'Only between': 'Len medzi',
@@ -1400,7 +1386,7 @@ MESSAGES.update(
         "Off, nobody can start one, whatever permissions they hold.": "Vypnuté, nikto ho nemôže začať, nech má akékoľvek oprávnenia.",
         "Open a shell on %(device)s": "Otvoriť shell na %(device)s",
         "Personality": "Osobnosť",
-        "Personalization": "Prispôsobenie",
+        "Personalisation": "Prispôsobenie",
         "Sign it in to this instance, and approve the code it shows here:": "Prihláste ho k tejto inštancii a kód, ktorý ukáže, schváľte tu:",
         "The API tokens this account made and the LLeMbas CLIs it signed in. Each acts as this account, with only its scopes. Revoking one deletes it and signs out whatever holds it at once.": "API tokeny, ktoré tento účet vytvoril, a LLeMbas CLI, ktoré prihlásil. Každý koná za tento účet, len v rozsahu svojich oprávnení. Zrušenie ho zmaže a okamžite odhlási všetko, čo ho drží.",
         "To run agent chats on it from here, allow it in its config (~/.config/lembas/config.yaml) and start the service:": "Aby na ňom odtiaľto bežali agentové chaty, povoľte to v jeho konfigurácii (~/.config/lembas/config.yaml) a spustite službu:",
@@ -1708,7 +1694,7 @@ MESSAGES.update(
         "Detect from the endpoint": "Zistiť z endpointu",
         "The vocabulary is <strong>not the same for every model</strong>, and sending one a model does not know is not ignored — it is rendered into the model's chat template, which raises and fails the whole reply. gpt-oss takes <span class=\"mono\">low/medium/high</span>; Bonsai takes <span class=\"mono\">low/medium/xhigh</span> and refuses <span class=\"mono\">high</span>; OpenAI has added <span class=\"mono\">minimal</span>, <span class=\"mono\">xhigh</span> and <span class=\"mono\">max</span> at various points.": "Slovník <strong>nie je rovnaký pre každý model</strong> a hodnota, ktorú model nepozná, sa neignoruje — dostane sa do šablóny konverzácie modelu, tá vyhodí chybu a zlyhá celá odpoveď. gpt-oss berie <span class=\"mono\">low/medium/high</span>; Bonsai berie <span class=\"mono\">low/medium/xhigh</span> a odmieta <span class=\"mono\">high</span>; OpenAI postupne pridalo <span class=\"mono\">minimal</span>, <span class=\"mono\">xhigh</span> a <span class=\"mono\">max</span>.",
         "Tick none and the common three are offered, which is right for almost everything. If an endpoint ever refuses one anyway, that reply is retried without it and this list corrects itself — so this is worth setting by hand only to save that one round trip.": "Ak nezaškrtnete nič, ponúknu sa bežné tri, čo takmer vždy stačí. Ak endpoint niektorú hodnotu predsa odmietne, odpoveď sa zopakuje bez nej a tento zoznam sa sám opraví — ručne to teda oplatí nastaviť len na ušetrenie tej jednej cesty tam a späť.",
-        "A <em>seed</em>, not a per-request setting: it is copied onto a chat when the chat is created and when somebody switches to this model, and from then on the chat's own value is what is sent. Changing it here therefore does nothing to chats that already exist. The composer's picker shows whichever level is actually in force, so what somebody sees there is what goes out. Anyone can change it per chat with <span class=\"mono\">/effort</span>, and the control only appears on a model marked <strong>Reasoning</strong> above.": "Ide o <em>počiatočnú hodnotu</em>, nie o nastavenie pre každú požiadavku: skopíruje sa do konverzácie, keď sa konverzácia vytvorí a keď na tento model niekto prepne, a odvtedy sa posiela vlastná hodnota konverzácie. Zmena tu preto na existujúce konverzácie nemá vplyv. Výber v poli na písanie ukazuje úroveň, ktorá naozaj platí, takže čo tam niekto vidí, to sa aj odošle. Ktokoľvek ju môže zmeniť pre konkrétnu konverzáciu cez <span class=\"mono\">/effort</span> a ovládanie sa zobrazí len pri modeli, ktorý má vyššie označené <strong>Uvažovanie</strong>.",
+        "A <em>starting value</em>, not a per-request setting: it is copied onto a chat when the chat is created and when somebody switches to this model, and from then on the chat's own value is what is sent. Changing it here therefore does nothing to chats that already exist. The composer's picker shows whichever level is actually in force, so what somebody sees there is what goes out. Anyone can change it per chat with <span class=\"mono\">/effort</span>, and the control only appears on a model marked <strong>Reasoning</strong> above.": "Ide o <em>počiatočnú hodnotu</em>, nie o nastavenie pre každú požiadavku: skopíruje sa do konverzácie, keď sa konverzácia vytvorí a keď na tento model niekto prepne, a odvtedy sa posiela vlastná hodnota konverzácie. Zmena tu preto na existujúce konverzácie nemá vplyv. Výber v poli na písanie ukazuje úroveň, ktorá naozaj platí, takže čo tam niekto vidí, to sa aj odošle. Ktokoľvek ju môže zmeniť pre konkrétnu konverzáciu cez <span class=\"mono\">/effort</span> a ovládanie sa zobrazí len pri modeli, ktorý má vyššie označené <strong>Uvažovanie</strong>.",
         "Shown in the chat settings panel and your users' settings — and, if any model here may ask another one a question, read by those models too.": "Zobrazuje sa v paneli nastavení konverzácie a v nastaveniach vašich používateľov — a ak tu niektorý model smie položiť otázku inému, čítajú ho aj tieto modely.",
         "No instance prompt is set.": "Pokyn instancie nie je nastavený.",
         "Leave empty to fall back to the instance prompt shown above.": "Nechajte prázdne a použije sa pokyn instancie uvedený vyššie.",
@@ -1732,7 +1718,7 @@ MESSAGES.update(
         "Off by default. Turning this off stops everything firing and deletes nothing — schedules keep their place and resume when it is turned back on.": "Predvolene vypnuté. Vypnutím sa zastaví všetko spúšťanie a nič sa nezmaže — plány zostanú, kde sú, a po opätovnom zapnutí pokračujú.",
         "There is 1 schedule on this instance, %(active)s of them not paused.": "Na tejto instancii je 1 plán, nepozastavené: %(active)s.",
         "There are %(total)s schedules on this instance, %(active)s of them not paused.": "Plány na tejto instancii: %(total)s, z toho nepozastavené: %(active)s.",
-        "Who may use it is a permission — <code>tools.web_search</code> under %(groups)s.": "Kto ho smie používať, určuje oprávnenie — <code>tools.web_search</code> v časti %(groups)s.",
+        "Who may use it is the permission <strong>%(permission)s</strong>, under %(groups)s.": "Kto ho smie používať, určuje oprávnenie <strong>%(permission)s</strong> v časti %(groups)s.",
         "<code>wt-wt</code> is no region at all. <code>uk-en</code>, <code>de-de</code> and so on bias results to a country.": "<code>wt-wt</code> znamená bez regiónu. <code>uk-en</code>, <code>de-de</code> a podobne zvýhodnia výsledky z danej krajiny.",
         "A stock SearXNG refuses JSON. Add <code>- json</code> under <code>search.formats</code> in its <code>settings.yml</code> and restart it, or every search will fail with that message.": "Neupravený SearXNG odmieta JSON. Pridajte <code>- json</code> pod <code>search.formats</code> v jeho <code>settings.yml</code> a reštartujte ho, inak každé vyhľadávanie zlyhá s touto správou.",
         "Applies to the composer's <strong>%(link)s</strong> option and to anything the model fetches: %(brand)s retrieves the page and keeps its text.": "Platí pre možnosť <strong>%(link)s</strong> v poli na písanie a pre všetko, čo si stiahne model: %(brand)s stránku načíta a uchová jej text.",
@@ -1743,7 +1729,7 @@ MESSAGES.update(
         "Cards on the new-chat screen. Clicking one sends its prompt straight away, so each has to work on its own — write one that asks for whatever it needs, and the first reply becomes the right question rather than a guess. The first %(n)s enabled ones are shown, in this order.": "Karty na obrazovke novej konverzácie. Kliknutím sa ich pokyn hneď odošle, takže každá musí fungovať sama — napíšte taký, ktorý si vypýta všetko, čo potrebuje, a prvá odpoveď bude správna otázka namiesto hádania. Zobrazujú sa prvé zapnuté (%(n)s) v tomto poradí.",
         "Only the first %(n)s are shown": "Zobrazuje sa len prvých %(n)s",
         "Delete the suggestion “%(name)s”?": "Zmazať návrh „%(name)s“?",
-        "%(n)s is the limit. Delete one to add another — past a dozen this is a menu, and a menu on the empty screen is a worse blank page than a blank page.": "Limit je %(n)s. Ak chcete pridať ďalší, jeden zmažte — nad tucet je to už ponuka a ponuka na prázdnej obrazovke je horšia prázdna stránka než prázdna stránka.",
+        "%(n)s is the limit. Delete one to add another.": "Limit je %(n)s. Ak chcete pridať ďalší, jeden zmažte.",
         "New tool": "Nový nástroj",
         "The name the model calls, and the key its guidance is stored under. Lowercase letters, digits, hyphens and underscores.": "Názov, ktorý model volá, a kľúč, pod ktorým je uložené jeho vedenie. Malé písmená, číslice, spojovníky a podčiarkovníky.",
         "Changing it starts its guidance afresh.": "Jeho zmenou začne vedenie odznova.",
@@ -1772,11 +1758,11 @@ MESSAGES.update(
         "1 commit between": "1 commit medzi nimi",
         "%(n)s commits between": "commity medzi nimi: %(n)s",
         "This page follows <strong>%(channel)s</strong> but the update helper on this host was installed for <strong>%(helper)s</strong> — so the button would deploy the second, not the first. They are set in two places (<code>lembas.env</code> and the systemd unit); re-run the installer with <code>INSTALL_UPDATE_HELPER=1</code> and the channel you want, which writes both.": "Táto stránka sleduje <strong>%(channel)s</strong>, ale pomocník aktualizácií na tomto stroji bol nainštalovaný pre <strong>%(helper)s</strong> — tlačidlo by teda nasadilo to druhé, nie to prvé. Nastavujú sa na dvoch miestach (<code>lembas.env</code> a jednotka systemd); spustite inštalátor znova s <code>INSTALL_UPDATE_HELPER=1</code> a želaným kanálom, ktorý zapíše oboje.",
-        "This host has the update helper installed, so the button below writes a request that a systemd unit picks up and runs as root. It always deploys the <strong>%(channel)s</strong> channel — the request carries no ref and no channel, so pressing it is never “deploy something else”.": "Tento stroj má nainštalovaného pomocníka aktualizácií, takže tlačidlo nižšie zapíše požiadavku, ktorú prevezme jednotka systemd a spustí ju ako root. Vždy nasadí kanál <strong>%(channel)s</strong> — požiadavka nenesie referenciu ani kanál, takže jeho stlačenie nikdy neznamená „nasaď niečo iné“.",
+        "This host has the update helper installed, so the button below asks it to update: a system service picks the request up and runs as root. It always installs the <strong>%(channel)s</strong> channel — the button cannot be made to install anything else.": "Tento stroj má nainštalovaného pomocníka aktualizácií, takže tlačidlo nižšie ho požiada o aktualizáciu: požiadavku prevezme systémová služba a beží ako root. Vždy nainštaluje kanál <strong>%(channel)s</strong> — tlačidlom sa nedá nainštalovať nič iné.",
         "The update helper is <strong>not installed on this host</strong>, so there is no button. That is the honest default: the service runs as an unprivileged account and cannot restart itself, and a web application that <em>can</em> is one whose worst day is much worse. Run this instead: <code>%(command)s</code>": "Pomocník aktualizácií <strong>na tomto stroji nie je nainštalovaný</strong>, preto tu nie je tlačidlo. To je poctivé predvolené nastavenie: služba beží pod neprivilegovaným účtom a sama sa reštartovať nedokáže, a webová aplikácia, ktorá to <em>dokáže</em>, má najhorší deň oveľa horší. Namiesto toho spustite: <code>%(command)s</code>",
         "To install it, re-run the installer with <code>INSTALL_UPDATE_HELPER=1</code>. Doing so means anybody who can administer this web interface can deploy the <code>%(channel)s</code> channel — which is the point, and worth deciding on purpose rather than arriving at.": "Nainštalujete ho opätovným spustením inštalátora s <code>INSTALL_UPDATE_HELPER=1</code>. Znamená to, že každý, kto smie spravovať toto webové rozhranie, môže nasadiť kanál <code>%(channel)s</code> — o to presne ide, a oplatí sa o tom rozhodnúť zámerne, nie sa k tomu len dopracovať.",
         "All users": "Všetci používatelia",
-        "Read-only, and deliberately: every switch here is set somewhere else — in the <a href=\"/admin/groups\">baseline</a> or in a named group — and a control on this page would be a third place to change one thing. What it adds is the <em>source</em>, which is the question the grids could not answer without opening every group by eye.": "Len na čítanie, a zámerne: každý prepínač tu sa nastavuje inde — v <a href=\"/admin/groups\">základe</a> alebo v pomenovanej skupine — a ovládanie na tejto stránke by bolo tretím miestom na zmenu jednej veci. Pridáva však <em>zdroj</em>, teda odpoveď, ktorú mriežky nedokázali dať bez toho, aby ste otvorili každú skupinu a pozreli sa.",
+        "Nothing is changed on this page. Each permission is set in the <a href=\"/admin/groups\">baseline</a> or in a group; what this page adds is the <em>source</em>: where each one came from.": "Na tejto stránke sa nič nemení. Každé oprávnenie sa nastavuje v <a href=\"/admin/groups\">základe</a> alebo v skupine; táto stránka pridáva <em>zdroj</em>: odkiaľ každé z nich pochádza.",
         "from %(sources)s": "z %(sources)s",
         "%(prompt)s prompt, %(written)s written": "vstup: %(prompt)s, napísané: %(written)s",
         "%(month)s this month, %(today)s today": "tento mesiac: %(month)s, dnes: %(today)s",
@@ -1784,7 +1770,7 @@ MESSAGES.update(
         "Resolved across their groups by <strong>maximum</strong> — the union rule applied to numbers, so a second group can only ever grant more. Zero means no limit and wins outright, because a group saying “unlimited” must not count for less than one saying “a million”.": "Naprieč ich skupinami sa určuje podľa <strong>maxima</strong> — pravidlo zjednotenia použité na čísla, takže ďalšia skupina môže vždy len pridať. Nula znamená bez limitu a vyhráva hneď, lebo skupina, ktorá hovorí „neobmedzene“, nesmie mať menšiu váhu než skupina, ktorá hovorí „milión“.",
         "no limit": "bez limitu",
         "Delete this account": "Zmazať tento účet",
-        "Every account on this instance. Open one to see what it can actually do and where each of those permissions came from. Group membership is edited from the <a href=\"/admin/groups\">group's</a> own page — one control per value, so a save on one screen cannot undo a save on another.": "Všetky účty na tejto instancii. Otvorte niektorý a uvidíte, čo naozaj smie a odkiaľ každé z týchto oprávnení pochádza. Členstvo v skupine sa upravuje na vlastnej stránke <a href=\"/admin/groups\">skupiny</a> — jedno ovládanie pre každú hodnotu, takže uloženie na jednej obrazovke nemôže zrušiť uloženie na inej.",
+        "Every account on this instance. Open one to see what it can actually do and where each of those permissions came from. Group membership is changed on the <a href=\"/admin/groups\">group's</a> own page.": "Všetky účty na tejto instancii. Otvorte niektorý a uvidíte, čo naozaj smie a odkiaľ každé z týchto oprávnení pochádza. Členstvo v skupine sa mení na vlastnej stránke <a href=\"/admin/groups\">skupiny</a>.",
         "Nobody matches that.": "Tomu nikto nezodpovedá.",
         "No accounts yet.": "Zatiaľ žiadne účty.",
         "%(n)s accounts": "účty: %(n)s",
@@ -2055,8 +2041,8 @@ MESSAGES.update(
         "You may not manage your own data groups.": "Vlastné dátové oblasti spravovať nesmiete.",
         "Data groups updated.": "Dátové oblasti aktualizované.",
         "Data group created.": "Dátová oblasť vytvorená.",
-        "Personalization is off here.": "Prispôsobenie je tu vypnuté.",
-        "Personalization saved.": "Prispôsobenie uložené.",
+        "Personalisation is off here.": "Prispôsobenie je tu vypnuté.",
+        "Personalisation saved.": "Prispôsobenie uložené.",
         "There is no model configured to work this out, so fill it in yourself.": "Nie je nastavený žiadny model, ktorý by to zistil, takže to vyplňte sami.",
         "That schedule is not available.": "Tento plán nie je dostupný.",
         "The shell exited.": "Shell sa ukončil.",
@@ -3248,7 +3234,7 @@ MESSAGES.update(
         'Pages are off: no model is offered them.': 'Stránky sú vypnuté: neponúkajú sa žiadnemu modelu.',
         '%(able)s of %(all)s chat models are offered pages now.': 'Stránky sa teraz ponúkajú %(able)s z %(all)s konverzačných modelov.',
         'A model is marked on its own page, under <a href="/admin/models">Models</a>.': 'Model sa označuje na jeho vlastnej stránke, v časti <a href="/admin/models">Modely</a>.',
-        'Not available with this model: pages are offered only on models an administrator chose (Admin › General).': 'S týmto modelom nedostupné: stránky sa ponúkajú len modelom, ktoré vybral správca (Správa › Všeobecné).',
+        "Not available with this model: pages are offered only on models an administrator chose (Admin → General).": "S týmto modelom nedostupné: stránky sa ponúkajú len modelom, ktoré vybral správca (Správa → Všeobecné).",
         'Not available in an agent chat.': 'V konverzácii s agentom nedostupné.',
         'Not available in this chat.': 'V tejto konverzácii nedostupné.',
         'Open in viewer': 'Otvoriť v prehliadači súborov',
@@ -3783,7 +3769,7 @@ MESSAGES['Only somebody who can see the note: a data group stays closed to every
 MESSAGES['By kind of note'] = 'Podľa druhu poznámky'
 MESSAGES['Seen in every data group'] = 'Viditeľné v každej dátovej skupine'
 MESSAGES['Remote repository'] = 'Vzdialený repozitár'
-MESSAGES["Optional. Any git repository, over https or ssh; no forge is needed. LLeMbas pushes after each change and takes the remote's changes when they follow on from its own. When both sides have changed it stops and says so here; it never merges."] = 'Voliteľné. Akýkoľvek git repozitár cez https alebo ssh; žiadna forge nie je potrebná. LLeMbas po každej zmene odošle zmeny a prevezme zmeny zo vzdialeného repozitára, keď nadväzujú na jeho vlastné. Keď sa zmenili obe strany, zastaví sa a oznámi to tu; nikdy nezlučuje.'
+MESSAGES["Optional. A git repository of yours that keeps a second copy of the store, reached over https or ssh — on a hosting service or on a server of your own. LLeMbas sends every change there, and takes in the changes made there when they continue from its own. When both sides have changed it stops and says so here; it never merges."] = "Voliteľné. Váš git repozitár, ktorý uchováva druhú kópiu úložiska, dostupný cez https alebo ssh — u hostingovej služby alebo na vlastnom serveri. LLeMbas tam odošle každú zmenu a prevezme zmeny urobené tam, ak nadväzujú na jeho vlastné. Keď sa zmenili obe strany, zastaví sa a oznámi to tu; nikdy nezlučuje."
 MESSAGES['Whoever can read the remote repository reads every skill and every note in it, whatever data group a note belongs to. Data groups are kept by LLeMbas, not by git.'] = 'Kto môže čítať vzdialený repozitár, číta každú schopnosť a každú poznámku v ňom, nech poznámka patrí do ktorejkoľvek dátovej skupiny. Dátové skupiny stráži LLeMbas, nie git.'
 MESSAGES['In sync'] = 'Zosynchronizované'
 MESSAGES['Diverged: syncing has stopped'] = 'Rozišli sa: synchronizácia je zastavená'

@@ -81,7 +81,7 @@
 
 <section class="card" data-testid="store-remote">
   <h2 class="card__title">{{ t("Remote repository") }}</h2>
-  <p class="card__lede">{{ t("Optional. Any git repository, over https or ssh; no forge is needed. LLeMbas pushes after each change and takes the remote's changes when they follow on from its own. When both sides have changed it stops and says so here; it never merges.") }}</p>
+  <p class="card__lede">{{ t("Optional. A git repository of yours that keeps a second copy of the store, reached over https or ssh — on a hosting service or on a server of your own. LLeMbas sends every change there, and takes in the changes made there when they continue from its own. When both sides have changed it stops and says so here; it never merges.") }}</p>
   <div class="alert alert--warning">{{ icon("warning", "alert__icon") }} <span>{{ t("Whoever can read the remote repository reads every skill and every note in it, whatever data group a note belongs to. Data groups are kept by LLeMbas, not by git.") }}</span></div>
 
   {% if values.remote_address %}

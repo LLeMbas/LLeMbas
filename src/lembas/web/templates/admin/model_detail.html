@@ -343,14 +343,7 @@
         {% endfor %}
       </select>
       <p class="field__hint">
-        {{ tm("A <em>seed</em>, not a per-request setting: it is copied onto a chat when
-        the chat is created and when somebody switches to this model, and from
-        then on the chat's own value is what is sent. Changing it here therefore
-        does nothing to chats that already exist. The composer's picker shows
-        whichever level is actually in force, so what somebody sees there is
-        what goes out. Anyone can change it per chat with
-        <span class=\"mono\">/effort</span>, and the control only appears on a
-        model marked <strong>Reasoning</strong> above.") }}
+        {{ tm("A <em>starting value</em>, not a per-request setting: it is copied onto a chat when the chat is created and when somebody switches to this model, and from then on the chat's own value is what is sent. Changing it here therefore does nothing to chats that already exist. The composer's picker shows whichever level is actually in force, so what somebody sees there is what goes out. Anyone can change it per chat with <span class=\"mono\">/effort</span>, and the control only appears on a model marked <strong>Reasoning</strong> above.") }}
         <br>
         {{ tm("Sent two ways at once, because there is no one field that works: OpenAI
         and vLLM read <span class=\"mono\">reasoning_effort</span>, while

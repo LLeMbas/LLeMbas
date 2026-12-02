@@ -51,11 +51,7 @@
 <section class="card">
   <h2 class="card__title">{{ t("What this account can do") }}</h2>
   <p class="card__lede">
-    {{ tm("Read-only, and deliberately: every switch here is set somewhere else — in the
-    <a href=\"/admin/groups\">baseline</a> or in a named group — and a control on
-    this page would be a third place to change one thing. What it adds is the
-    <em>source</em>, which is the question the grids could not answer without
-    opening every group by eye.") }}
+    {{ tm("Nothing is changed on this page. Each permission is set in the <a href=\"/admin/groups\">baseline</a> or in a group; what this page adds is the <em>source</em>: where each one came from.") }}
   </p>
 
   {% for section_name, defs in permission_groups.items() %}
@@ -89,7 +85,7 @@
 {# --- Membership ----------------------------------------------------------- #}
 <section class="card">
   <h2 class="card__title">{{ t("Groups") }}</h2>
-  <p class="card__lede">{{ t("Edited from the group's own page. One control per value, so a save here cannot undo a save there.") }}</p>
+  <p class="card__lede">{{ t("Changed on the group's own page.") }}</p>
   {% if target.groups %}
   <div class="btn-row">
     {% for group in target.groups %}
