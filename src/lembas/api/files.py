@@ -51,7 +51,9 @@ async def upload(
     message when that message is sent. That is what lets a file be removed
     before sending, and what the orphan sweep later cleans up.
     """
-    payload = await file.read()
+    # One byte past the ceiling and no more: enough for `store` to refuse it by
+    # size, without holding whatever was sent in memory first.
+    payload = await file.read(files_service.limits().max_upload_bytes + 1)
 
     try:
         attachment = files_service.store(

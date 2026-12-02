@@ -708,7 +708,9 @@ async def set_default_model(
     settings_store.update(db, {"default_model": model.model_id})
     log.info("default model set to %s by %s", model.model_id, user.email)
     return RedirectResponse(
-        back or f"/admin/models/{model.id}?saved={quote(i18n.t('Now the default model.'))}",
+        local_back(
+            back, f"/admin/models/{model.id}?saved={quote(i18n.t('Now the default model.'))}"
+        ),
         status_code=303,
     )
 

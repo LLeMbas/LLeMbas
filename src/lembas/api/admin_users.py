@@ -7,17 +7,19 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Form, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session as DBSession
 
 from lembas.api.deps import AdminUser, Db
 from lembas.db.models import (
+    GRANTEE_GROUP,
     ROLE_ADMIN,
     ROLE_PENDING,
     ROLE_USER,
     Chat,
     Group,
     Model,
+    NodeShare,
     User,
 )
 from lembas.security import permissions
@@ -438,6 +440,14 @@ async def delete_group(db: Db, user: AdminUser, group_id: str) -> Response:
     group = _group(db, group_id)
     name = group.name
     # Members and model links go with it; the users themselves are untouched.
+    # A share names its group by id with no foreign key, so nothing removes
+    # those for us: left behind, they would grant nobody anything and still
+    # be listed.
+    db.execute(
+        delete(NodeShare).where(
+            NodeShare.grantee_kind == GRANTEE_GROUP, NodeShare.grantee_id == group.id
+        )
+    )
     db.delete(group)
     db.commit()
     log.info("%s deleted group %s", user.email, name)

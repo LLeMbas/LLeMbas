@@ -344,7 +344,8 @@ async def upload(
     """Stored now, bound when the message naming it is sent -- the composer's
     rule, so a file can be removed before sending and an unsent one is swept."""
     need(db, caller.user, "files.upload")
-    payload = await file.read()
+    # One byte past the ceiling and no more, as the composer's upload reads it.
+    payload = await file.read(files_service.limits().max_upload_bytes + 1)
     try:
         row = files_service.store(
             db,

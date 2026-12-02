@@ -5,6 +5,46 @@ at <https://llembas.eu/changelog.html>.
 
 ## Unreleased
 
+### Security
+
+- **A sign-in posted from another site is refused.** The check that turns
+  away a write coming from another site looked only at requests that carried
+  the session cookie, and signing in is the one write that needs none: a
+  foreign page could post its own credentials and leave the reader signed in
+  as somebody else, so that what they did next -- approving a device, saving a
+  memory -- landed in that account. The sign-in, sign-up, first-run and invite
+  forms are now checked whether or not a cookie is there.
+- **A fetched page can no longer hold the server.** Two patterns that reduce a
+  page to text tried every unclosed `<title>` or `<script>` against the whole
+  rest of the page: 100 KB of them took twenty seconds, during which nothing
+  else was answered -- from a page anybody, or a model, may ask to have
+  fetched. Both are now found by searching, in a fraction of a second.
+- **Addresses that are neither private nor public are refused** by the guard
+  on fetched addresses: the shared range that carriers and overlay networks
+  use (100.64.0.0/10, where one cloud keeps its metadata service) and the old
+  site-local IPv6 range were let through.
+- **A token stops when its holder loses the API.** `/v1/usage` and
+  `/v1/me/personalization` answered any live token; they now ask, as every
+  other route does, whether the account may still hold one of its scopes.
+- **An unknown address takes as long to refuse as a known one** at sign-in,
+  so the time an answer takes no longer says which addresses have accounts.
+- **A custom tool's argument cannot walk its URL with dots.** `..` as a value
+  was sent as written, and the request then went to the path above.
+- **An upload is read up to the limit and no further**, instead of whole into
+  memory before its size is looked at (the composer's upload, and the apps').
+- Making a model the default returns only to a page of this administration,
+  not to whatever address the form named.
+
+### Fixed
+
+- **Deleting a group removes what was shared with it**, as its page says.
+- **Texts.** The hint for the skills store's remote said "no forge is
+  needed"; it now says what a remote is. The automatic-update policies named
+  1.2.x and 1.x on a 2.0 instance, and the hint now says that a new major
+  version is never installed automatically. A dozen administration hints that
+  explained how something is built say what it does instead; the web-search
+  hint names the permission as the Groups page does. In all nine languages.
+
 ## 2.0.0-beta.24 — 2026-12-01
 
 Harness spec **3.12.0** (pinned from LLeMbas CLI 2.0.0-beta.18): *LLeMbas connection 1*, one way
