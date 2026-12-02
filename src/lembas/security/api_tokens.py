@@ -374,6 +374,12 @@ def require_live_token():
         if found is None:
             raise _unauthorized("That token is not valid, has expired or was revoked.")
         token, user = found
+        # Any scope will do, but one of them must still be the holder's to
+        # hold: an account that lost the API keeps no door into it.
+        if not any(may_hold(db, user, scope) for scope in token.scopes_json or []):
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN, "This account may no longer use the API."
+            )
         wait = over_rate(db, token)
         if wait:
             raise HTTPException(

@@ -133,19 +133,32 @@ def _hosts(request: Request) -> set[str]:
     return hosts
 
 
+# The forms that end with a session cookie being set.
+SIGN_IN_PATHS = ("/auth/login", "/auth/register", "/setup")
+SIGN_IN_PREFIXES = ("/invite/",)
+
+
+def _signs_in(path: str) -> bool:
+    return path in SIGN_IN_PATHS or path.startswith(SIGN_IN_PREFIXES)
+
+
 def foreign_origin(request: Request) -> bool:
     """Whether a cookie-carrying, state-changing request came from another site."""
     if request.method not in UNSAFE:
         return False
     if request.url.path.startswith(EXEMPT_PREFIXES):
         return False
-    if COOKIE_NAME not in request.cookies:
+    # Signing in is the one state change that needs no cookie to ride: a foreign
+    # page that posts its own credentials here leaves the reader's browser signed
+    # in as somebody else, and whatever they then do -- approve a device, write
+    # a memory -- lands in that account. So those forms are checked without one.
+    if COOKIE_NAME not in request.cookies and not _signs_in(request.url.path):
         return False
     source = request.headers.get("origin") or request.headers.get("referer") or ""
     if not source or source == "null":
         # `Origin: null` is what a sandboxed frame sends -- a page shown sealed.
         # It is refused below only if it carries the cookie, which a sandboxed
-        # frame without allow-same-origin cannot.
+        # frame without allow-same-origin cannot -- or posts a sign-in form.
         return source == "null"
     netloc = urlsplit(source).netloc.lower()
     return netloc not in _hosts(request)

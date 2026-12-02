@@ -15,14 +15,16 @@ typo cannot lock everybody out.
 
 from __future__ import annotations
 
+import functools
 import os
+import secrets
 from typing import Protocol
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DBSession
 
 from lembas.db.models import User
-from lembas.security.passwords import verify_password
+from lembas.security.passwords import hash_password, verify_password
 
 
 class Provider(Protocol):
@@ -33,6 +35,12 @@ class Provider(Protocol):
         ...
 
 
+@functools.cache
+def _nobody() -> str:
+    """A hash no password opens, made once: what an unknown address is checked against."""
+    return hash_password(secrets.token_urlsafe(32))
+
+
 class LocalProvider:
     """Accounts in this instance's database, passwords as Argon2id hashes."""
 
@@ -40,7 +48,13 @@ class LocalProvider:
 
     def authenticate(self, db: DBSession, email: str, password: str) -> User | None:
         user = db.scalar(select(User).where(User.email == email))
-        if user is None or not verify_password(password, user.password_hash):
+        if user is None:
+            # The same work as for an account that exists: otherwise how long
+            # the answer takes says which addresses are registered, which the
+            # single error message is there to keep quiet.
+            verify_password(password, _nobody())
+            return None
+        if not verify_password(password, user.password_hash):
             return None
         return user
 
