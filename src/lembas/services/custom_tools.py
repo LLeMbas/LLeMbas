@@ -191,6 +191,10 @@ def _scalar(value: Any) -> str:
 def _for_url(value: str) -> str:
     # safe="" is the whole point: an argument must not be able to introduce a
     # path segment, a query separator or a fragment.
+    # ... nor walk out of the one it fills: `quote` leaves dots alone, and a
+    # client resolves `/users/../public` to `/public` before it sends.
+    if value in (".", ".."):
+        return value.replace(".", "%2E")
     return quote(value, safe="")
 
 

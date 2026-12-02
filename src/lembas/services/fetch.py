@@ -48,11 +48,59 @@ USER_AGENT = f"Mozilla/5.0 (compatible; llembas-server/{__version__}; +https://l
 # <head> goes wholesale, which takes script, style and the title with it. The
 # title is pulled out of the raw HTML first, so removing it here is what stops
 # it appearing again as the opening line of the body.
-_DROPPED = re.compile(
-    r"<(head|script|style|noscript|template|svg)\b[^>]*>.*?</\1>",
-    re.IGNORECASE | re.DOTALL,
-)
-_TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
+#
+# Both are found by searching, never by a lazy `<tag>.*?</tag>`: on a page of
+# opening tags that are never closed such a pattern tries every opening against
+# the whole rest of the page, and 100 KB of `<title>` held the event loop for
+# twenty seconds -- from a page anybody, or a model, may ask to have fetched.
+_DROPPED_OPEN = re.compile(r"<(head|script|style|noscript|template|svg)\b", re.IGNORECASE)
+_ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+
+
+def _lower(html: str) -> str:
+    """Lower case with every character where it was: `str.lower` can change a
+    string's length, and what is found in this is cut out of the original."""
+    lower = html.lower()
+    return lower if len(lower) == len(html) else html.translate(_ASCII_LOWER)
+
+
+def page_title(html: str) -> str:
+    """What is inside the first `<title>…</title>`, as written; "" without one."""
+    lower = _lower(html)
+    start = lower.find("<title")
+    while start >= 0 and lower[start + 6 : start + 7] not in (">", " ", "\n", "\t", "\r", "/"):
+        start = lower.find("<title", start + 1)
+    if start < 0:
+        return ""
+    opened = lower.find(">", start)
+    closed = lower.find("</title", opened) if opened >= 0 else -1
+    return html[opened + 1 : closed] if closed >= 0 else ""
+
+
+def _without_dropped(html: str) -> str:
+    """The page with every `<script>…</script>` and its kind replaced by a space."""
+    lower = _lower(html)
+    kept: list[str] = []
+    at = 0
+    unclosed: set[str] = set()
+    for found in _DROPPED_OPEN.finditer(lower):
+        tag = found.group(1)
+        if found.start() < at or tag in unclosed:
+            continue
+        opened = lower.find(">", found.end())
+        if opened < 0:
+            break
+        closed = lower.find(f"</{tag}>", opened + 1)
+        if closed < 0:
+            # None after this one closes either: do not look again.
+            unclosed.add(tag)
+            continue
+        kept.append(html[at : found.start()])
+        kept.append(" ")
+        at = closed + len(tag) + 3
+    kept.append(html[at:])
+    return "".join(kept)
+
 
 # Content types that are text but are not spelled `text/*`. The sniff below was
 # written for "save this page into my library" and refused every one of them,
@@ -109,13 +157,19 @@ def _is_public(address: str) -> bool:
         ip = ipaddress.ip_address(address)
     except ValueError:
         return False
-    return not (
+    # An IPv4 address written as IPv6 is judged as the address it reaches.
+    ip = getattr(ip, "ipv4_mapped", None) or ip
+    # `is_global` beside the list of what is not: the shared range carriers
+    # and overlay networks hand out (100.64.0.0/10), where a cloud's metadata
+    # service can also live, is neither private nor reserved, and is not public.
+    return ip.is_global and not (
         ip.is_private
         or ip.is_loopback
         or ip.is_link_local
         or ip.is_multicast
         or ip.is_reserved
         or ip.is_unspecified
+        or getattr(ip, "is_site_local", False)
     )
 
 
@@ -154,12 +208,9 @@ def check_url(url: str, *, allow_private: bool = False) -> str:
 
 def html_to_text(html: str) -> tuple[str, str]:
     """Reduce a page to (title, text)."""
-    title_match = _TITLE.search(html)
-    title = ""
-    if title_match:
-        title = " ".join(nh3.clean(title_match.group(1), tags=set()).split())
+    title = " ".join(nh3.clean(page_title(html), tags=set()).split())
 
-    body = _DROPPED.sub(" ", html)
+    body = _without_dropped(html)
     body = _BREAKS.sub("\n", body)
     # nh3 with no allowed tags leaves the text and escapes nothing structural;
     # it is the same sanitiser the rest of the application trusts.
@@ -371,12 +422,11 @@ def _tidy(text: str) -> str:
 def html_to_markdown(html: str, base: str = "") -> tuple[str, str]:
     """Reduce a page to (title, markdown), the way the LLeMbas CLI's `web_fetch`
     reads one: `<main>` if there is one, else `<article>`, else the page."""
-    title_match = _TITLE.search(html)
-    title = " ".join(nh3.clean(title_match.group(1), tags=set()).split()) if title_match else ""
+    title = " ".join(nh3.clean(page_title(html), tags=set()).split())
     import html as html_module
 
     title = html_module.unescape(title)
-    lower = html.lower()
+    lower = _lower(html)
     body = _element(html, lower, "main") or _element(html, lower, "article") or html
     parser = _Markdown(base)
     parser.feed(body)

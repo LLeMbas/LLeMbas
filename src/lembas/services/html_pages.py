@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from html.parser import HTMLParser
 from typing import Any
 
-from lembas.services import harness_spec
+from lembas.services import fetch, harness_spec
 
 
 def spec() -> dict[str, Any]:
@@ -40,15 +40,12 @@ class Page:
         return hashlib.sha256(f"{self.title}\n{self.html}".encode()).hexdigest()[:32]
 
 
-_TITLE = re.compile(r"<title[^>]*>(.*?)</title\s*>", re.I | re.S)
-
-
 def _title(said: str, html: str) -> str:
     shape = spec()
     title = " ".join(said.split())
     if not title:
-        found = _TITLE.search(html)
-        title = " ".join(found.group(1).split()) if found else ""
+        # Found by searching (`fetch.page_title` says why not by a pattern).
+        title = " ".join(fetch.page_title(html).split())
     title = title or shape["untitled"]
     return title[: int(shape["title_max"])].rstrip()
 
