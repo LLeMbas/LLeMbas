@@ -204,7 +204,12 @@ async def call(
 # read from the vendored spec where it has it. The shells' start-up files
 # under the device user's home are the device's to name: this server does not
 # know where that home is, and the device's refusal says it in words.
-RUNS_CODE = {"segments": [".git"], "project_dir": ".agent",
+# Spec 3.15.0 renamed `project_dir` (one name) to `project_dirs` (a list, with
+# `.lembas` beside `.agent`); both spellings are read, and this server's own
+# names are always added to the spec's: this is advice that can only narrow,
+# so a spec that carries either key -- or neither -- never leaves a project's
+# agent directory open.
+RUNS_CODE = {"segments": [".git"], "project_dirs": [".agent", ".lembas"],
              "project": ["config.yaml", "agents", "commands", "skills"]}
 
 
@@ -216,17 +221,34 @@ def _runs_code_rules() -> dict[str, Any]:
     return rules if isinstance(rules, dict) else RUNS_CODE
 
 
+def project_dirs(rules: dict[str, Any] | None = None) -> list[str]:
+    """The names of a project's agent directory (`project_dirs`, spec 3.15.0;
+    `project_dir`, one name, before it), with this server's own added: never
+    fewer than `.agent` and `.lembas`, whatever the spec spells."""
+    rules = _runs_code_rules() if rules is None else rules
+    names = rules.get("project_dirs")
+    if isinstance(names, str):
+        names = [names]
+    if not isinstance(names, list) or not names:
+        old = rules.get("project_dir")
+        names = [old] if isinstance(old, str) and old else []
+    names = [n for n in names if isinstance(n, str) and n]
+    return list(dict.fromkeys([*names, *RUNS_CODE["project_dirs"]]))
+
+
 def runs_code(path: str) -> bool:
     """Whether a path is one of the files that run code, as far as its
-    spelling says: git's own directory, and a project's agent configuration."""
+    spelling says: git's own directory, and a project's agent configuration
+    (`.agent/…` or `.lembas/…`)."""
     rules = _runs_code_rules()
     parts = [p for p in path.replace("\\", "/").split("/") if p]
-    if any(p in (rules.get("segments") or []) for p in parts[:-1] + parts[-1:]):
+    if any(p in (rules.get("segments") or []) for p in parts):
         return True
-    project = rules.get("project_dir") or ""
-    if project and project in parts:
-        at = parts.index(project)
-        return at == len(parts) - 1 or parts[at + 1] in (rules.get("project") or [])
+    inside = {*(rules.get("project") or []), *RUNS_CODE["project"]}
+    for name in project_dirs(rules):
+        for at, part in enumerate(parts):
+            if part == name and (at == len(parts) - 1 or parts[at + 1] in inside):
+                return True
     return False
 
 

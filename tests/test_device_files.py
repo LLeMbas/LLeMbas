@@ -689,6 +689,31 @@ def test_files_that_run_code_are_read_only_unless_the_device_says_otherwise(clie
     assert config["writable"] is True
 
 
+@pytest.mark.parametrize(
+    "rules",
+    [
+        None,  # the vendored spec: `project_dirs` (3.15.0)
+        {"segments": [".git"], "project_dir": ".agent",
+         "project": ["config.yaml", "agents", "commands", "skills"]},  # before 3.15.0
+        {"segments": [".git"], "project": ["config.yaml"]},  # names neither
+    ],
+    ids=["spec", "project_dir", "neither"],
+)
+def test_both_names_of_the_agent_directory_run_code(monkeypatch, rules):
+    """Spec 3.15.0 renamed `files.runs_code.project_dir` to `project_dirs` and
+    added `.lembas`. Whichever spelling the vendored spec carries -- or none --
+    a project's agent configuration under either name stays protected."""
+    if rules is not None:
+        monkeypatch.setattr(device_files, "_runs_code_rules", lambda: rules)
+    for name in (".agent", ".lembas"):
+        assert device_files.runs_code(f"{ROOT}/{name}/config.yaml"), name
+        assert device_files.runs_code(f"{ROOT}/{name}"), name
+        assert not device_files.runs_code(f"{ROOT}/{name}/plans/next.md"), name
+    assert device_files.runs_code(f"{ROOT}/.lembas/commands/deploy.md")
+    assert device_files.runs_code(f"{ROOT}/.agent/skills/x/SKILL.md")
+    assert set(device_files.project_dirs()) >= {".agent", ".lembas"}
+
+
 def test_the_devices_sentence_for_a_file_that_runs_code_is_passed_on_unchanged(client, rig):
     sentence = ("~/.bashrc runs when a shell starts. Changing it from here is off on this "
                 "computer: lembas remote files-that-run-code on")
@@ -781,3 +806,26 @@ def test_a_download_asks_whose_device_it_is_for_every_part_on_a_short_session(db
 
     got, refused = asyncio.run(run())
     assert got == [b"a" * 2000, b"a" * 2000] and refused.reason == "not_found"
+
+
+def test_a_file_read_for_a_model_or_a_device_is_a_regular_file_within_its_limit(tmp_path):
+    """Spec 3.15.0: a named pipe is refused without waiting for a writer, and
+    a file past the limit is refused rather than read whole."""
+    import os
+    import time
+
+    from lembas.services import files as files_service
+
+    plain = tmp_path / "a.txt"
+    plain.write_bytes(b"x" * 10)
+    assert files_service.read_regular(plain, 10) == b"x" * 10
+    with pytest.raises(files_service.NotARegularFile):
+        files_service.read_regular(plain, 9)
+    pipe = tmp_path / "pipe"
+    os.mkfifo(pipe)
+    started = time.monotonic()
+    with pytest.raises(files_service.NotARegularFile):
+        files_service.read_regular(pipe, 1024)
+    assert time.monotonic() - started < 5
+    with pytest.raises(OSError):
+        files_service.read_regular(tmp_path, 1024)

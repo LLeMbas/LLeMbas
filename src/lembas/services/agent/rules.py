@@ -15,6 +15,11 @@ it: a **narrower** written rule (a broad allow never unlocks what was written
 for the narrow case), **the person's own answer** (the `user` layer's last
 matching rule), and, for an "always" answer, a **written deny**.
 
+Spec 3.15.0 (§1): a **user-only** permission (`defaults.json` `user_only`:
+the settings tool) is decided by the `default` and `user` layers alone -- a
+project's rule or one made in the session is not read for it, whatever its
+key (`settings`, `sett*`, `*`).
+
 Pure: no database, no settings. The same file serves a rule typed into a
 configuration and one a menu wrote, which is the point of the spec's section.
 """
@@ -86,6 +91,27 @@ def defaults() -> list[Rule]:
     return from_config(harness_spec._json("permission/defaults.json")["rules"], LAYER_DEFAULT)
 
 
+# The permissions a project or a session never opens, should the vendored spec
+# not say (`defaults.json` `user_only`, spec 3.15.0). The spec's list is added
+# to this one, never put in its place.
+USER_ONLY = ("settings",)
+PERSONS_OWN = (LAYER_DEFAULT, LAYER_USER)
+
+
+@lru_cache(maxsize=1)
+def user_only() -> frozenset[str]:
+    """The permissions whose rules are read from the defaults and the person's
+    own configuration only (`defaults.json` `user_only`)."""
+    from lembas.services import harness_spec
+
+    try:
+        said = harness_spec._json("permission/defaults.json").get("user_only")
+    except (OSError, ValueError):
+        said = None
+    names = [n for n in said if isinstance(n, str)] if isinstance(said, list) else []
+    return frozenset((*USER_ONLY, *names))
+
+
 def narrower(a: Rule, b: Rule) -> bool:
     """Whether `a` speaks of less than `b`: all its permission and pattern
     take in, `b`'s take in too, and they are not the same (`read *.env` under
@@ -107,6 +133,8 @@ def deciding(permission: str, pattern: str, rules: list[Rule]) -> Rule | None:
     """The rule that decides what one call asks for (§2), or None where no
     rule matches -- the call is then asked about or allowed by its class and
     the mode. `rules` in the order read."""
+    if permission in user_only():
+        rules = [r for r in rules if r.layer in PERSONS_OWN]
     hits = [r for r in rules if _matches(r, permission, pattern)]
     if not hits:
         return None
@@ -182,6 +210,6 @@ def judge(new: Rule, rules: list[Rule]) -> dict[str, Any]:
 
 __all__ = [
     "ALLOW", "ASK", "BY_ALWAYS", "BY_MENU", "DENY", "LAYER_DEFAULT", "LAYER_MADE",
-    "LAYER_PROJECT", "LAYER_USER", "Rule", "action", "deciding", "defaults", "from_config",
-    "judge", "match", "narrower", "strictest",
+    "LAYER_PROJECT", "LAYER_USER", "USER_ONLY", "Rule", "action", "deciding", "defaults",
+    "from_config", "judge", "match", "narrower", "strictest", "user_only",
 ]

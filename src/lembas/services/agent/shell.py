@@ -362,7 +362,17 @@ def plain_commands(line: str, depth: int = 0, home: str | None = None) -> list[s
 class HardlineRule:
     id: str
     description: str
-    pattern: re.Pattern[str]
+    # A pattern over the raw line and each plain spelling, or None for a rule
+    # the spec gives as a reader of one plain spelling (`check`, spec 3.15.0).
+    pattern: re.Pattern[str] | None
+    check: str = ""
+    spec: tuple[tuple[str, tuple[str, ...]], ...] = ()
+
+    def table(self, key: str) -> tuple[str, ...]:
+        return dict(self.spec).get(key, ())
+
+
+_PUSH_KEYS = ("branches", "value_options", "force_options", "delete_options", "all_options")
 
 
 @cache
@@ -373,18 +383,97 @@ def hardline_rules() -> tuple[HardlineRule, ...]:
         flags |= re.IGNORECASE
     if "s" in spec["flags"]:
         flags |= re.DOTALL
-    return tuple(
-        HardlineRule(r["id"], r["description"], re.compile(r["pattern"], flags))
-        for r in spec["rules"]
-    )
+    out: list[HardlineRule] = []
+    for r in spec["rules"]:
+        if r.get("check") == "git_push":
+            table = tuple((k, tuple(r.get(k) or ())) for k in _PUSH_KEYS)
+            out.append(HardlineRule(r["id"], r["description"], None, "git_push", table))
+        elif r.get("pattern"):
+            out.append(HardlineRule(r["id"], r["description"], re.compile(r["pattern"], flags)))
+        # A check this server does not know is not a pattern either: it is
+        # never read as one that matches nothing silently -- see the test
+        # that every rule of the vendored spec is understood.
+    return tuple(out)
 
 
-def hardline_command(line: str, home: str | None = None) -> HardlineRule | None:
+def _has_option(word: str, options: tuple[str, ...]) -> bool:
+    """`word` is one of `options`: a long one also as `--opt=value`, a short
+    one anywhere in a cluster (`-uf`)."""
+    for option in options:
+        if option.startswith("--"):
+            if word == option or word.startswith(option + "="):
+                return True
+        elif re.fullmatch(r"-[A-Za-z]+", word) and option[1:] in word[1:]:
+            return True
+    return False
+
+
+def push_refused(plain: str, rule: HardlineRule, branch: str | None = None) -> bool:
+    """The spec's `git_push` check (`hardline.json`, force-push-main, spec
+    3.15.0): one plain spelling of `git push`, read by its refspecs as git
+    reads them. A deletion of a guarded branch, a forced push to one, a forced
+    push of every branch, and a forced push naming no branch while the
+    current branch -- when known -- is a guarded one."""
+    w = words(plain)
+    if not w or posixpath.basename(w[0]) != "git" or len(w) < 2 or w[1] != "push":
+        return False
+    branches = rule.table("branches")
+    forced = deletes = every = False
+    rest: list[str] = []
+    i = 2
+    while i < len(w):
+        word = w[i]
+        if word == "--":
+            rest.extend(w[i + 1:])
+            break
+        if not word.startswith("-") or word == "-":
+            rest.append(word)
+            i += 1
+            continue
+        forced = forced or _has_option(word, rule.table("force_options"))
+        deletes = deletes or _has_option(word, rule.table("delete_options"))
+        every = every or _has_option(word, rule.table("all_options"))
+        if word in rule.table("value_options"):
+            i += 1
+        i += 1
+    named = False
+    for refspec in rest[1:]:
+        plus = refspec.startswith("+")
+        body = refspec[1:] if plus else refspec
+        source, colon, dest = body.partition(":")
+        if not colon:
+            dest = body
+        if dest not in ("HEAD", ""):
+            named = True
+        if dest.removeprefix("refs/heads/") not in branches:
+            continue
+        if deletes or (colon and source == ""):
+            return True
+        if forced or plus:
+            return True
+    if forced and every:
+        return True
+    return bool(forced and not named and branch is not None and branch in branches)
+
+
+def hardline_command(
+    line: str, home: str | None = None, branch: str | None = None
+) -> HardlineRule | None:
     """The floor rule a command line trips, if any: checked raw, so splitting cannot hide one,
-    and on each command in a plain spelling, so writing it differently cannot hide one either."""
-    for candidate in [line, *plain_commands(line, home=home)]:
-        for rule in hardline_rules():
-            if rule.pattern.search(candidate):
+    and on each command in a plain spelling, so writing it differently cannot hide one either.
+    `branch`: the branch checked out where the line runs, when the caller knows it -- this
+    server never does, so a forced push naming no branch is left to the rules and the mode."""
+    plain = plain_commands(line, home=home)
+    rules = hardline_rules()
+    for candidate in [line, *plain]:
+        for rule in rules:
+            if rule.pattern is not None and rule.pattern.search(candidate):
+                return rule
+    for candidate in plain:
+        if not re.match(r"git push( |$)", candidate):
+            continue
+        for rule in rules:
+            if rule.check == "git_push" and push_refused(candidate, rule, branch):
                 return rule
     return None
 
@@ -439,6 +528,7 @@ __all__ = [
     "plain_commands",
     "prefix",
     "protected_path",
+    "push_refused",
     "split_command",
     "substitutions",
     "words",

@@ -41,7 +41,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 AREAS = {
     "rules": lambda c: _rules(c),
-    "hardline": lambda c: r.id if (r := shell.hardline_command(c["line"])) else None,
+    "hardline": lambda c: r.id
+    if (r := shell.hardline_command(c["line"], branch=c.get("branch")))
+    else None,
     "split": lambda c: (lambda s: {"commands": s.commands, "unsafe": s.unsafe})(
         shell.split_command(c["line"])
     ),
@@ -745,6 +747,13 @@ def _rules(c):
     """permission/rules.md: which rule decides, and what making one does."""
     from lembas.services.agent import rules
 
+    if "call" in c:
+        pytest.skip(
+            "rules/call: an \"always\" answer to a file call, and the external_directory rule "
+            "it makes, belong to a session that asks the person about its own file tools -- the "
+            "CLI's; the server's chat tools are never put to the person, and a device's "
+            "approvals and the rules they make are the device's"
+        )
     read = rules.defaults() if c.get("defaults") else []
     read += rules.from_config(c.get("user"), rules.LAYER_USER)
     read += rules.from_config(c.get("project"), rules.LAYER_PROJECT)
@@ -779,6 +788,9 @@ PENDING = {
     "instructions": "run in tests/test_workspace.py",
     "terminal": "spec 3.12.0, a terminal as the client: offered by the CLI inside a LLeMbas "
     "terminal only -- the server never offers terminal_run or terminal_read",
+    "limits": "spec 3.15.0, the device's limits judged on every request of an open session: "
+    "the device's alone (acp.md, *The device's limits*) -- the server never sets or widens "
+    "them; it passes the device's refusal on (tests/test_device_link.py)",
     "address": "LLeMbas connection 1: the rule is for what connects to a server (CLI, Desktop, "
     "Android, the editors); the server types no address of its own",
     "version": "LLeMbas connection 1: judged by the connecting side; the server's share "
@@ -1178,3 +1190,13 @@ def test_the_execution_tools_are_the_clis():
     assert {name: tools[name]["scope"] for name in DEVICE_TOOLS} == dict.fromkeys(
         DEVICE_TOOLS, "cli"
     )
+
+
+def test_every_hardline_rule_of_the_spec_is_understood():
+    """A rule of `hardline.json` is a pattern or a check this server reads
+    (`git_push`, spec 3.15.0); one it does not know must fail here, never be
+    dropped from the floor without a word."""
+    known = {r.id for r in shell.hardline_rules()}
+    for rule in harness_spec.hardline()["rules"]:
+        assert rule.get("pattern") or rule.get("check") == "git_push", rule["id"]
+        assert rule["id"] in known
