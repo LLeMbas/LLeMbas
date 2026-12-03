@@ -98,6 +98,18 @@ at <https://llembas.eu/changelog.html>.
 - A page's style sheet full of unclosed comments no longer takes seconds to
   check.
 
+### Harness
+
+- **Harness spec 3.15.0** (LLeMbas CLI `v2.0.0-beta.21`): a project's agent
+  directory is protected under both its names, `.agent` and `.lembas`; the
+  settings tool's permission is read from the defaults and the person's own
+  rules only; a forced push or a deletion is judged by its refspecs (a push to
+  `feature/main-menu` is no longer refused, `:main` and `--delete main` are);
+  a team member's `grep` returns no line of a file its `read` would not run
+  and names the files left out; files read for a model or a device are read
+  only when they are regular files, and never past their limit; `term`
+  (LLeMbas TERM) is a known client product.
+
 ### Fixed
 
 - **Automatic updates offer three choices, not four.** "Fixes and features"

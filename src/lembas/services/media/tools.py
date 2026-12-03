@@ -257,7 +257,11 @@ def picture_named(context: ToolContext, name: Any) -> tuple[bytes, str]:
             path = files_service.stored_path(chosen.stored_name)
             if path is None:
                 raise NoPicture(f"{chosen.filename} is no longer on disk.")
-            payload, label = path.read_bytes(), chosen.filename
+            try:
+                payload = files_service.read_regular(path, files_service.READ_BACK_MAX_BYTES)
+            except OSError as exc:
+                raise NoPicture(f"{chosen.filename} is no longer on disk.") from exc
+            label = chosen.filename
         else:
             user = db.get(User, context.owner_id)
             chat = db.get(Chat, context.chat_id)

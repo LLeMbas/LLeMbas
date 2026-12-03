@@ -63,7 +63,8 @@ PROTOCOL_REFUSAL = "update LLeMbas CLI to 2.0"
 # raise one, add the line -- `"cli": "2.1.0"` -- in the release that stops
 # working with anything older, and say so in the changelog; a product with no
 # entry has no floor. Never lower than a version that has actually shipped.
-CLIENT_PRODUCTS = ("cli", "desktop", "android", "nvim", "vscode", "tty")
+# `term` is LLeMbas TERM (spec 3.15.0); `tty` stays for its releases before the rename.
+CLIENT_PRODUCTS = ("cli", "desktop", "android", "nvim", "vscode", "term", "tty")
 MIN_CLIENTS: dict[str, str] = {}
 ACP_VERSION = 1
 HELLO_WAIT = 15.0
@@ -1325,7 +1326,6 @@ def prompt_blocks(link: Link, text: str, attachments: list[dict[str, Any]]) -> l
     CLI has taken it -- and what it cannot take is said in the reply instead of
     sent and lost. Over the limits nothing is sent at all (TooLarge)."""
     import base64 as b64
-    from pathlib import Path
 
     blocks: list[dict[str, Any]] = [{"type": "text", "text": text}]
     left_out: list[str] = []
@@ -1344,7 +1344,11 @@ def prompt_blocks(link: Link, text: str, attachments: list[dict[str, Any]]) -> l
             if not _readable(item):
                 missing.append(name)
                 continue
-            body = Path(item["path"]).read_bytes()
+            got = _attached_bytes(item, name)
+            if got is None:
+                missing.append(name)
+                continue
+            body = got
             if media in IMAGE_TYPES:
                 block = {"type": "image", "data": b64.b64encode(body).decode(),
                          "mimeType": media, "uri": _uri(name)}
@@ -1368,7 +1372,11 @@ def prompt_blocks(link: Link, text: str, attachments: list[dict[str, Any]]) -> l
             if not _readable(item):
                 missing.append(name)
                 continue
-            body = Path(item["path"]).read_bytes()
+            got = _attached_bytes(item, name)
+            if got is None:
+                missing.append(name)
+                continue
+            body = got
             block = {"type": "resource", "resource": {
                 "uri": _uri(name), "mimeType": media or "application/octet-stream",
                 "blob": b64.b64encode(body).decode()}}
@@ -1398,6 +1406,31 @@ def prompt_blocks(link: Link, text: str, attachments: list[dict[str, Any]]) -> l
     if note:
         blocks[0] = {"type": "text", "text": text + note}
     return blocks
+
+
+def _attached_bytes(item: dict[str, Any], name: str) -> bytes | None:
+    """An attachment's stored bytes: a regular file only, and never more than
+    one block may carry (spec 3.15.0) -- read up to the limit, so a file over
+    it is refused without being read whole. None when it is not a regular
+    file any more."""
+    import os
+
+    from lembas.services import files as files_service
+
+    path = str(item.get("path") or "")
+    try:
+        size = os.stat(path).st_size
+    except OSError:
+        return None
+    if size > MAX_BLOCK_BYTES:
+        raise TooLarge(
+            f"{name} is {size / 1048576:.1f} MB; a device takes at most "
+            f"{MAX_BLOCK_BYTES // 1048576} MB per file. Nothing was sent."
+        )
+    try:
+        return files_service.read_regular(path, MAX_BLOCK_BYTES)
+    except OSError:
+        return None
 
 
 def _readable(item: dict[str, Any]) -> bool:

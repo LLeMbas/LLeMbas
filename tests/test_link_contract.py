@@ -218,7 +218,20 @@ def test_discovery_says_the_oldest_clients_it_works_with(client):
     for product, floor in device_link.MIN_CLIENTS.items():
         assert product in device_link.CLIENT_PRODUCTS, product
         assert version.fullmatch(floor), (product, floor)
-    assert device_link.CLIENT_PRODUCTS == ("cli", "desktop", "android", "nvim", "vscode", "tty")
+    assert device_link.CLIENT_PRODUCTS == (
+        "cli", "desktop", "android", "nvim", "vscode", "term", "tty"
+    )
+
+
+def test_every_client_product_the_spec_names_is_known():
+    """`connection.json` `products` (spec 3.15.0 adds `term`, LLeMbas TERM,
+    and keeps `tty` for the terminal's releases before the rename): every
+    product but the server is one `min_clients` may name."""
+    from lembas.services import harness_spec
+
+    products = harness_spec._json("connection.json")["products"]
+    assert {"term", "tty"} <= set(products)
+    assert set(products) - {"server"} <= set(device_link.CLIENT_PRODUCTS)
 
 
 def test_a_floor_that_is_not_a_version_would_be_caught():

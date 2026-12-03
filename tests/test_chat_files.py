@@ -404,3 +404,60 @@ def test_search_finds_passages_the_chat_may_read(db):
         )
     finally:
         worker.clear()
+
+
+def test_a_members_grep_leaves_out_what_its_read_would_not_run(db, monkeypatch):
+    """Spec 3.15.0 (filesystem.md, *A search does not read what `read` would
+    ask about*): a team member whose `read` of `.env` would not run gets no
+    line of it from `grep`, and is told which files were left out; a file
+    with no match is not named; the main chat's grep is unchanged."""
+    from lembas.services import team_run
+
+    user, chat = _setup(db, grants={"/": "stage"})
+    for path, text in (
+        ("/App/.env", "TOKEN=abc\n"),
+        ("/App/prod.env", "TOKEN=def\n"),
+        ("/App/main.py", "TOKEN = read()\n"),
+        ("/App/other.env", "nothing\n"),
+    ):
+        _put_org(db, user, path, text)
+    s = Session(user, chat)
+    assert "/App/.env:1:TOKEN=abc" in s.call("grep", pattern="TOKEN", path="/App")[1].content
+    asked: list[str] = []
+
+    def judge(context):
+        def may_read(path: str) -> bool:
+            asked.append(path)
+            return not path.endswith(".env")
+        return may_read
+
+    monkeypatch.setattr(team_run, "read_judge", judge)
+    out = s.call("grep", pattern="TOKEN", path="/App")[1].content
+    assert out.splitlines()[0] == "/App/main.py:1:TOKEN = read()"
+    assert "TOKEN=abc" not in out and "TOKEN=def" not in out
+    assert out.splitlines()[-1] == (
+        "(2 files with matches were left out: reading them needs the person's approval — "
+        "use read on one to ask: /App/.env, /App/prod.env)"
+    )
+    assert "/App/other.env" not in asked  # no match, never judged nor named
+
+
+def test_the_left_out_note_names_five_then_an_ellipsis():
+    assert files_tools.left_out(["/a"]) == (
+        "(1 file with matches was left out: reading it needs the person's approval — "
+        "use read on one to ask: /a)"
+    )
+    assert files_tools.left_out([f"/{n}" for n in range(7)]).endswith("/3, /4, …)")
+
+
+def test_a_team_members_read_is_judged_by_the_spec(monkeypatch):
+    """`team_run.read_judge`: None for a chat that is no member; for a member
+    in manual mode, `.env` would ask (the default rules) and so is not read,
+    while an ordinary file is."""
+    from lembas.services import team as rules
+    from lembas.services import team_run
+
+    assert team_run.read_judge(tools_service.ToolContext(owner_id="u")) is None
+    ok, _ = rules.spec_evaluate("read", "read", "/App/main.py", "manual", [])
+    env, _ = rules.spec_evaluate("read", "read", "/App/.env", "edit", [])
+    assert ok == "allow" and env == "ask"

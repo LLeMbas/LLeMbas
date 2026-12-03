@@ -486,6 +486,21 @@ async def _run_glob(context: ToolContext, args: dict[str, Any]) -> ToolOutcome:
         )
 
 
+def left_out(paths: list[str]) -> str:
+    """What `grep` says of the files with matches it returned no line of
+    (filesystem.md, spec 3.15.0): counted, the first five named."""
+    shown = ", ".join(paths[:5]) + (", …" if len(paths) > 5 else "")
+    if len(paths) == 1:
+        return (
+            "(1 file with matches was left out: reading it needs the person's approval — "
+            f"use read on one to ask: {shown})"
+        )
+    return (
+        f"({len(paths)} files with matches were left out: reading them needs the person's "
+        f"approval — use read on one to ask: {shown})"
+    )
+
+
 async def _run_grep(context: ToolContext, args: dict[str, Any]) -> ToolOutcome:
     pattern = str(args.get("pattern") or "")
     raw = str(args.get("path") or ".")
@@ -496,6 +511,11 @@ async def _run_grep(context: ToolContext, args: dict[str, Any]) -> ToolOutcome:
     except re.error as exc:
         return _refused("grep", f"invalid regex: {exc}")
     include = str(args.get("include") or "").strip()
+    from lembas.services import team_run
+
+    # Spec 3.15.0 (filesystem.md): no line of a file whose `read` would not run.
+    may_read = team_run.read_judge(context)
+    left: list[str] = []
     with _session(context) as s:
         target = s.view.path(raw)
         node = fs.stat(s.view, target)
@@ -516,9 +536,15 @@ async def _run_grep(context: ToolContext, args: dict[str, Any]) -> ToolOutcome:
             data = fs.read(s.view, each.path)
             if _binary(data):
                 continue
-            for number, line in enumerate(_decode(data).split("\n"), start=1):
-                if regex.search(line):
-                    lines.append(f"{each.path}:{number}:{line[:400]}")
+            found = [
+                f"{each.path}:{number}:{line[:400]}"
+                for number, line in enumerate(_decode(data).split("\n"), start=1)
+                if regex.search(line)
+            ]
+            if found and may_read is not None and not may_read(each.path):
+                left.append(each.path)
+                continue
+            lines.extend(found)
             if len(lines) > MAX_SCAN_LINES:
                 break
         hint = ""
@@ -532,8 +558,9 @@ async def _run_grep(context: ToolContext, args: dict[str, Any]) -> ToolOutcome:
             if len(lines) > MAX_HITS
             else ""
         )
+        out = f"\n{left_out(left)}" if left else ""
         return ToolOutcome(
-            ("\n".join(lines[:MAX_HITS]) or "No matches." + hint) + more,
+            ("\n".join(lines[:MAX_HITS]) or "No matches." + hint) + more + out,
             {"name": "grep", "status": "ok", "path": target, "hits": len(lines)},
         )
 

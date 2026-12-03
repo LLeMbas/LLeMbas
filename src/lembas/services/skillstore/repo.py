@@ -213,7 +213,13 @@ def read(rel: str) -> str | None:
         return None
     if not path.is_file() or path.stat().st_size > gitrun.MAX_FILE_BYTES:
         return None
-    return path.read_text(encoding="utf-8", errors="replace")
+    from lembas.services.files import read_regular
+
+    try:  # a regular file only, and no more than the limit (spec 3.15.0)
+        data = read_regular(path, gitrun.MAX_FILE_BYTES)
+    except OSError:
+        return None
+    return data.decode("utf-8", errors="replace")
 
 
 def files() -> list[str]:

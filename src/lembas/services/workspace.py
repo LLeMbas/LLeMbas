@@ -180,8 +180,9 @@ def has_mount(v: fs.View) -> bool:
 
 
 REPOSITORIES = (
-    "In a repository from a forge, your changes collect in this session's working copy until "
-    "you commit them; if the branch moved on the forge in the meantime, the commit is refused "
+    "In a repository from a Git server, your changes collect in this session's working copy "
+    "until you commit them; if the branch moved on its Git server in the meantime, the commit "
+    "is refused "
     "and shows you the difference. Merging, tagging and releasing always ask the user first."
 )
 SHOW = (

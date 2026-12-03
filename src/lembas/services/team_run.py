@@ -1284,6 +1284,43 @@ def delegation_refusal(team: rules.Team, by: str, tool, parsed: dict[str, Any] |
     return verdict.text if verdict.answer == "refused" else ""
 
 
+def read_judge(context: ToolContext):
+    """Whether this chat's `read` of a path would run without asking, as a
+    function of the path -- or None where every read the resolver lets
+    through runs (a chat that is no team member: its own tools are never put
+    to the person). Spec 3.15.0 (filesystem.md, *A search does not read what
+    `read` would ask about*): a member's `grep` returns no line of a file its
+    `read` would not run, judged as `delegation_refusal` judges a `read`."""
+    if not context.chat_id:
+        return None
+    with session_scope() as db:
+        chat = db.get(Chat, context.chat_id)
+        who = whoami(db, chat) if chat is not None else None
+        if who is None or who[1] == rules.LEAD:
+            return None
+        team = load(db, who[0])
+    if team is None:
+        return None
+    agent = team.get(who[1])
+    if agent is None or not agent.mode:
+        return None
+    main = team.lead.mode or "auto"
+    request, grants = list(agent.request), list(agent.grants)
+    judged: dict[str, bool] = {}
+
+    def may_read(path: str) -> bool:
+        if path not in judged:
+            verdict = rules.who_decides(
+                lambda mode, given: rules.spec_evaluate("read", "read", path, mode, given),
+                mode=agent.mode, main=main, risk="read", request=request, grants=grants,
+                unattended=True,
+            )
+            judged[path] = verdict.answer == "run"
+        return judged[path]
+
+    return may_read
+
+
 def _spec_class(tool) -> str:
     """A tool's risk class as the spec names it: the spec's own for a spec
     tool, else this server's (an MCP tool by its read-only hint)."""

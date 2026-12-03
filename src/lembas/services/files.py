@@ -46,6 +46,10 @@ log = logging.getLogger(__name__)
 # `_process_image`, `_process_pdf` and `_process_text` would have meant six
 # signatures changed to carry a number.
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+# The most of a stored attachment this server reads back for a model or a
+# device at once: well above any upload limit an administrator sets, so it
+# only stops what is not an attachment this server wrote.
+READ_BACK_MAX_BYTES = 256 * 1024 * 1024
 
 # Longest edge after downscaling. Large enough for a model to read a screenshot
 # or a page of text, small enough that the base64 stays reasonable.
@@ -204,6 +208,44 @@ def stored_path(stored_name: str) -> Path | None:
     except ValueError:
         return None
     return path if path.is_file() else None
+
+
+class NotARegularFile(OSError):
+    """A path that is not a regular file -- a named pipe, a device, a socket,
+    a directory -- or a file past what the caller reads."""
+
+
+def read_regular(path: Path | str, max_bytes: int) -> bytes:
+    """A regular file's bytes, at most `max_bytes` of them, for a read this
+    server makes on a model's or a device's behalf (spec 3.15.0, `acp.md`
+    `_lembas/fs/read`: only a regular file is read, anything else refused
+    without being opened for a wait). Opened without blocking and checked on
+    the open descriptor, so a file swapped for a pipe after a check is still
+    refused; a file larger than `max_bytes` is refused, not read whole."""
+    import os
+    import stat as stat_module
+
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOCTTY", 0)
+    fd = os.open(str(path), flags)
+    try:
+        info = os.fstat(fd)
+        if not stat_module.S_ISREG(info.st_mode):
+            raise NotARegularFile(f"{path} is not a regular file")
+        if info.st_size > max_bytes:
+            raise NotARegularFile(f"{path} is larger than {max_bytes} bytes")
+        chunks: list[bytes] = []
+        got = 0
+        while got <= max_bytes:
+            piece = os.read(fd, min(1 << 20, max_bytes + 1 - got))
+            if not piece:
+                break
+            chunks.append(piece)
+            got += len(piece)
+        if got > max_bytes:
+            raise NotARegularFile(f"{path} is larger than {max_bytes} bytes")
+        return b"".join(chunks)
+    finally:
+        os.close(fd)
 
 
 # --- Type detection ----------------------------------------------------------
@@ -740,7 +782,11 @@ def data_uri(attachment: Attachment) -> str | None:
     path = stored_path(attachment.stored_name)
     if path is None:
         return None
-    encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+    try:
+        payload = read_regular(path, READ_BACK_MAX_BYTES)
+    except OSError:
+        return None
+    encoded = base64.b64encode(payload).decode("ascii")
     return f"data:{attachment.media_type};base64,{encoded}"
 
 
