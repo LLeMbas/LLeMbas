@@ -5,6 +5,10 @@ at <https://llembas.eu/changelog.html>.
 
 ## Unreleased
 
+### Changed
+
+- The Android app recommended to the apps is 1.0.0-beta.18.
+
 ## 2.0.0-beta.25 — 2026-12-03
 
 Harness spec **3.15.0** (pinned from LLeMbas CLI 2.0.0-beta.21). Goes out with Desktop 1.0.0-beta.19
