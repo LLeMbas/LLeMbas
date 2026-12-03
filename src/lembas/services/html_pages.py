@@ -205,7 +205,28 @@ def address_allowed(value: str) -> bool:
 #   `element`, `paint`, `src`, a typed `attr`), and `url(…)` only as
 #   `url(#fragment)` or an inline picture spelled exactly;
 # - and after those are set aside, the word `url` nowhere.
-_CSS_COMMENT = re.compile(r"/\*.*?\*/", re.S)
+
+
+def _without_comments(css: str, replacement: str) -> str:
+    """`/* ... */` replaced, exactly as `re.sub(r"/\\*.*?\\*/", ...)` would, by
+    searching: the lazy pattern tried every unclosed `/*` against the whole
+    rest of the text, and a page of them took seconds."""
+    out: list[str] = []
+    at = 0
+    while True:
+        start = css.find("/*", at)
+        if start < 0:
+            break
+        end = css.find("*/", start + 2)
+        if end < 0:
+            break
+        out.append(css[at:start])
+        out.append(replacement)
+        at = end + 2
+    out.append(css[at:])
+    return "".join(out)
+
+
 _CSS_AT = re.compile(r"@\s*([a-zA-Z-]*)")
 _CSS_AT_ALLOWED = frozenset({"media", "supports", "keyframes", "container", "layer"})
 _CSS_FUNCTION = re.compile(r"([a-zA-Z_-][a-zA-Z0-9_-]*)\s*\(")
@@ -226,9 +247,9 @@ def css_faults(css: str) -> list[str]:
     hide one). Empty: it fetches nothing."""
     css = css or ""
     out: list[str] = []
-    bare = _CSS_COMMENT.sub(" ", css)
+    bare = _without_comments(css, " ")
     # A comment may not be what holds two halves of a word apart, either.
-    joined = _CSS_COMMENT.sub("", css)
+    joined = _without_comments(css, "")
     if any(
         found.group(1).lower() not in _CSS_AT_ALLOWED
         for text in (bare, joined)
