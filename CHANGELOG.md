@@ -123,6 +123,10 @@ at <https://llembas.eu/changelog.html>.
   version is never installed automatically. A dozen administration hints that
   explained how something is built say what it does instead; the web-search
   hint names the permission as the Groups page does. In all nine languages.
+- **Python runs again in its sealed frame.** Chromium would not start the
+  worker it runs in ("Python could not start"), because a module worker made
+  from a `blob:` address in a frame with no origin of its own is refused; the
+  worker is now made from a `data:` address, under the same policy.
 
 ## 2.0.0-beta.24 — 2026-12-01
 

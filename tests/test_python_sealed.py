@@ -69,7 +69,10 @@ def test_the_frame_is_an_origin_of_its_own_with_no_network(client, python_on):
     # It may ask for Pyodide's files under their one address, and nothing else.
     files = "http://testserver/vendor/pyodide/9.9.9/"
     assert policy["connect-src"] == [files]
-    assert policy["worker-src"] == ["blob:"]
+    # The worker is a data: address: Chromium will not start a module worker
+    # from a blob: made in an opaque origin, and Pyodide needs a module one.
+    assert policy["worker-src"] == ["data:"]
+    assert policy["child-src"] == ["data:"]
     assert policy["frame-ancestors"] == ["'self'"]
     for closed in ("frame-src", "object-src", "form-action", "base-uri", "img-src", "style-src"):
         assert policy[closed] == ["'none'"], closed
@@ -148,6 +151,9 @@ def test_no_page_script_makes_a_worker_for_python():
         assert "new Worker" not in script(name), name
         assert "python-worker.js" not in script(name) or name == "file-page.js", name
     assert "new Worker(" in script("python-frame.js")
+    frame = script("python-frame.js")
+    assert '"data:text/javascript' in frame and "createObjectURL" not in frame
+    assert '{ type: "module" }' in frame
     assert "window.lembasPythonSandbox(" in script("python.js")
     assert "window.lembasPythonSandbox(" in script("file-page.js")
 

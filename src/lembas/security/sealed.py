@@ -119,7 +119,9 @@ def runner_policy(origin: str, pyodide: str, script_hash: str) -> str:
     allow-scripts` and nothing else -- an opaque origin, which holds no cookie
     of this application and is another site to it. Tighter than `policy()` in
     what may load: the one inline script whose hash is named, the worker made
-    from the text that script holds (`blob:`), and Pyodide's own files under
+    from the text that script holds (a `data:` address, which inherits this
+    policy: Chromium refuses a module worker made from a `blob:` address in an
+    opaque origin), and Pyodide's own files under
     their one versioned address on this server, which are public and the same
     for everybody. **Nothing else can be asked for, here or anywhere**:
     `connect-src` and `script-src` name that one path, so the code has no
@@ -137,8 +139,8 @@ def runner_policy(origin: str, pyodide: str, script_hash: str) -> str:
             "default-src 'none'",
             f"script-src '{script_hash}' 'unsafe-eval' 'wasm-unsafe-eval' {origin}{pyodide}",
             f"connect-src {origin}{pyodide}",
-            "worker-src blob:",
-            "child-src blob:",
+            "worker-src data:",
+            "child-src data:",
             "style-src 'none'",
             "img-src 'none'",
             "font-src 'none'",

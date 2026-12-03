@@ -38,7 +38,12 @@
 
   function fresh() {
     if (worker) worker.terminate();
-    if (!source) source = URL.createObjectURL(new Blob([config.worker], { type: "text/javascript" }));
+    /* A data: address, not a blob: one. Pyodide needs a module worker, and
+       Chromium refuses a module worker from a blob: made in an opaque origin
+       ("Refused to cross-origin redirects of the top-level worker script"):
+       such a blob's origin is a new opaque one each time it is compared. A
+       data: worker has an origin of its own and takes this frame's policy. */
+    if (!source) source = "data:text/javascript;charset=utf-8," + encodeURIComponent(config.worker);
     worker = new Worker(source, { type: "module" });
     worker.onmessage = fromWorker;
     worker.onerror = function (event) {
