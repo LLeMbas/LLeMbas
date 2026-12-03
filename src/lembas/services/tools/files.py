@@ -28,6 +28,7 @@ headers, stubs, diffs), is handed over in `ToolOutcome.context` and decided in
 from __future__ import annotations
 
 import base64
+import binascii
 import mimetypes
 import posixpath
 import re
@@ -839,16 +840,35 @@ async def _run_python(context: ToolContext, args: dict[str, Any]) -> ToolOutcome
     except TimeoutError:
         return _refused("python", python_text("timeout"))
     stdout = str(answer.get("stdout") or "")[:PYTHON_OUTPUT_CHARS]
+    # What comes back is what code a model wrote chose to say, through a
+    # browser: every part is cut to the limits here too, whatever the page did.
     result = answer.get("result")
-    error = str(answer.get("error") or "")
+    if result is not None:
+        result = str(result)[:PYTHON_OUTPUT_CHARS]
+    error = str(answer.get("error") or "")[:PYTHON_OUTPUT_CHARS]
     saved: list[str] = []
-    if answer.get("files"):
+    files = answer.get("files")
+    if isinstance(files, list) and files:
         with _session(context) as s:
-            for item in answer["files"]:
-                path = s.view.path(str(item.get("path") or ""))
-                if path not in targets:
+            for item in files[: len(targets)]:
+                if not isinstance(item, dict):
                     continue
-                fs.write(s.view, path, base64.b64decode(str(item.get("content_b64") or "")))
+                path = s.view.path(str(item.get("path") or ""))
+                if path not in targets or path in saved:
+                    continue
+                encoded = str(item.get("content_b64") or "")
+                problem = None
+                if len(encoded) * 3 // 4 > PYTHON_FILE_BYTES:
+                    problem = f"{path} was not saved: it is larger than 10 MB."
+                else:
+                    try:
+                        content = base64.b64decode(encoded, validate=True)
+                    except (binascii.Error, ValueError):
+                        problem = f"{path} was not saved: what came back was not its content."
+                if problem:
+                    error = (error + "\n" if error else "") + problem
+                    continue
+                fs.write(s.view, path, content)
                 saved.append(path)
     parts = [stdout.rstrip("\n")] if stdout else []
     if result not in (None, ""):

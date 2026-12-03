@@ -12,8 +12,8 @@
   after a change). Anything else -- an older version, a file you may only read,
   an image, a binary -- opens in the viewer (files/_viewer_body.html).
 
-  A `.py` file has Run when Python is switched on here: Pyodide, in a worker in
-  this browser (js/file-page.js and the `python` tool's worker), with what it
+  A `.py` file has Run when Python is switched on here: Pyodide, in the sealed
+  frame the `python` tool runs in (js/file-page.js, js/python-sandbox.js), with what it
   printed shown under the file. `?run=1` runs it on arrival -- the explorer's
   Run button.
 #}
@@ -23,6 +23,7 @@
 {% if editing %}
 {% include "files/_editor_head.html" %}
 {% endif %}
+<script src="{{ asset('js/python-sandbox.js') }}" defer></script>
 <script src="{{ asset('js/file-page.js') }}" defer></script>
 {% endblock %}
 
@@ -39,8 +40,8 @@
 {% set runnable = python and opened.name.lower().endswith(".py") %}
 <div class="fx-file{{ ' is-editing' if editing }}" data-file-page data-testid="file-page"
      data-path="{{ opened.path }}"
-     {%- if runnable %} data-run-worker="{{ asset('js/python-worker.js') }}"
-     data-run-index="{{ pyodide_index_url() }}"
+     {%- if runnable %} data-run-frame="{{ python_frame_src() }}"
+     data-run-output-chars="{{ python_frame_limits().output_chars }}"
      {%- if request.query_params.get('run') %} data-run-now="1"{% endif %}{% endif %}>
   <div class="fx-file__bar">
     <span class="fx-file__name">

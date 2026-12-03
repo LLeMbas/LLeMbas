@@ -110,4 +110,59 @@ def headers() -> dict[str, str]:
     }
 
 
-__all__ = ["headers", "page_headers", "page_policy", "policy"]
+def runner_policy(origin: str, pyodide: str, script_hash: str) -> str:
+    """The policy of **the frame the `python` tool's code runs in**
+    (`api/pyodide.py`, `js/python-frame.js`).
+
+    Code a model wrote runs there, with everything a script has
+    (`import js`), so the frame is the scripted sealed document: `sandbox
+    allow-scripts` and nothing else -- an opaque origin, which holds no cookie
+    of this application and is another site to it. Tighter than `policy()` in
+    what may load: the one inline script whose hash is named, the worker made
+    from the text that script holds (`blob:`), and Pyodide's own files under
+    their one versioned address on this server, which are public and the same
+    for everybody. **Nothing else can be asked for, here or anywhere**:
+    `connect-src` and `script-src` name that one path, so the code has no
+    network -- which is what its description tells the model.
+
+    `'unsafe-eval'` is for Pyodide, which compiles WebAssembly and evaluates
+    its own glue; it gives code that already runs freely nothing more. The
+    code runs in a worker, which has no document: no link hint and no peer
+    connection, the two ways out of a scripted page that `page_policy`
+    describes.
+    """
+    return "; ".join(
+        (
+            "sandbox allow-scripts",
+            "default-src 'none'",
+            f"script-src '{script_hash}' 'unsafe-eval' 'wasm-unsafe-eval' {origin}{pyodide}",
+            f"connect-src {origin}{pyodide}",
+            "worker-src blob:",
+            "child-src blob:",
+            "style-src 'none'",
+            "img-src 'none'",
+            "font-src 'none'",
+            "media-src 'none'",
+            "frame-src 'none'",
+            "object-src 'none'",
+            "manifest-src 'none'",
+            "form-action 'none'",
+            "base-uri 'none'",
+            "webrtc 'block'",
+            "frame-ancestors 'self'",
+        )
+    )
+
+
+def runner_headers(origin: str, pyodide: str, script_hash: str) -> dict[str, str]:
+    return {**headers(), "Content-Security-Policy": runner_policy(origin, pyodide, script_hash)}
+
+
+__all__ = [
+    "headers",
+    "page_headers",
+    "page_policy",
+    "policy",
+    "runner_headers",
+    "runner_policy",
+]

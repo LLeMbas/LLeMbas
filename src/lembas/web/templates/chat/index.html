@@ -438,11 +438,16 @@
 {% endif %}
 {#- The `python` tool's runner: only on a chat that may use it, with Python
     switched on by an administrator and Pyodide fetched and verified on this
-    server (api/pyodide.py, services/pyodide_files.py). -#}
+    server (api/pyodide.py, services/pyodide_files.py). The code runs in a
+    sealed frame the runner makes (js/python-sandbox.js), never on this page. -#}
 {% if chat and python_runner is defined and python_runner(chat) %}
+{% set python_limits = python_frame_limits() %}
 <div hidden data-python-runner data-chat-id="{{ chat.id }}"
-     data-worker-src="{{ asset('js/python-worker.js') }}"
-     data-pyodide-index="{{ pyodide_index_url() }}"></div>
+     data-frame-src="{{ python_frame_src() }}"
+     data-output-chars="{{ python_limits.output_chars }}"
+     data-file-bytes="{{ python_limits.file_bytes }}"
+     data-files-bytes="{{ python_limits.files_bytes }}"></div>
+<script src="{{ asset('js/python-sandbox.js') }}" defer></script>
 <script src="{{ asset('js/python.js') }}" defer></script>
 {% endif %}
 {% endblock %}

@@ -168,8 +168,12 @@ def test_the_runner_loads_pyodide_from_this_server(client, db, registered, make_
     db.commit()
     chat = db.get(Chat, make_chat())
     page = client.get(f"/chat/{chat.id}").text
-    assert 'data-pyodide-index="/vendor/pyodide/9.9.9/"' in page
+    # The page names only the sealed frame; the frame names this server's copy.
+    assert 'data-frame-src="/python/frame"' in page
     assert "cdn" not in page.split("data-python-runner", 1)[1].split("</div>", 1)[0]
+    frame = client.get("/python/frame").text
+    assert '"index": "http://testserver/vendor/pyodide/9.9.9/"' in frame
+    assert "cdn" not in frame.lower()
 
 
 def test_the_lock_is_valid_json_committed_with_the_package():

@@ -34,6 +34,14 @@ at <https://llembas.eu/changelog.html>.
   memory before its size is looked at (the composer's upload, and the apps').
 - Making a model the default returns only to a page of this administration,
   not to whatever address the form named.
+- **Python a model wrote can no longer act as you.** The `python` tool ran
+  its code in a worker of the application's own page, and Python in the
+  browser can do whatever a script there can -- read your chats, change your
+  settings, make an API token, all with your session. It now runs in a sealed
+  frame with an origin of its own: no cookie, no way to ask this server for
+  anything but Python's own files, and nothing in or out but the call and its
+  answer, cut to the tool's limits. A `.py` file's Run button uses the same
+  frame.
 
 ### Fixed
 

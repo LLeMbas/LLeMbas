@@ -232,7 +232,7 @@ def test_a_python_file_has_run_when_python_is_on(client, db, me, monkeypatch):
     assert listing.count('data-testid="file-run"') == 1
     page = client.get(f"/files/view?path={quote(home + '/run.py')}&run=1").text
     assert 'data-run-now="1"' in page
-    assert 'data-run-worker="' in page
+    assert 'data-run-frame="/python/frame"' in page and 'python-worker.js' not in page
     assert 'data-testid="run-output"' in page
 
 

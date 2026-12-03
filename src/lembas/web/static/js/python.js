@@ -3,28 +3,34 @@
 
   Loaded only on a chat whose instance has Python switched on and Pyodide
   vendored. The page says it can run Python (announce, and again every 20
-  seconds), takes the chat's calls by long poll, runs each in a Web Worker --
-  Pyodide, CPython in WebAssembly, sandboxed by the browser -- and answers with
-  what it printed, its last value, an error, and the files it was asked to
-  save. A call that runs past its time is ended by ending the worker.
+  seconds), takes the chat's calls by long poll, hands each to the sealed
+  frame (js/python-sandbox.js) and answers with what it printed, its last
+  value, an error, and the files it was asked to save. A call that runs past
+  its time is ended by ending the frame.
 
-  Nothing here reaches anything but this chat's own routes; the code in the
-  worker has the files it was handed and nothing else of this application.
+  **The code never runs on this page or in a worker of it.** A model wrote
+  it, and a worker of this origin could ask this application for anything
+  its person can. It runs in a frame with an origin of its own, no cookie and
+  no network; this script is the only thing that talks to this chat's routes,
+  and it sends them what the frame answered, read field by field.
 */
 (function () {
   "use strict";
   var root = document.querySelector("[data-python-runner]");
   if (!root) return;
   var chat = root.dataset.chatId;
-  var workerSrc = root.dataset.workerSrc;
-  var indexUrl = root.dataset.pyodideIndex;
-  if (!chat || !workerSrc || !indexUrl) return;
+  var frameSrc = root.dataset.frameSrc;
+  if (!chat || !frameSrc || !window.lembasPythonSandbox) return;
+  var sandbox = window.lembasPythonSandbox(frameSrc, {
+    output_chars: Number(root.dataset.outputChars),
+    file_bytes: Number(root.dataset.fileBytes),
+    files_bytes: Number(root.dataset.filesBytes),
+  });
 
   var page = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(12)), function (b) {
     return ("0" + b.toString(16)).slice(-2);
   }).join("");
   var base = "/chat/" + encodeURIComponent(chat) + "/page/";
-  var worker = null;
   var stopped = false;
 
   function post(path, body) {
@@ -41,36 +47,13 @@
     post("announce", { page_id: page }).catch(function () {});
   }
 
-  function freshWorker() {
-    if (worker) worker.terminate();
-    worker = new Worker(workerSrc, { type: "module" });
-    worker.postMessage({ type: "init", indexURL: indexUrl });
-    return worker;
-  }
-
   function run(request) {
     var limits = request.limits || {};
     var seconds = Math.max(1, Number(limits.seconds) || 30);
-    return new Promise(function (resolve) {
-      var w = worker || freshWorker();
-      var done = false;
-      var timer = setTimeout(function () {
-        if (done) return;
-        done = true;
-        w.terminate();
-        worker = null;
-        resolve({ stdout: "", result: null, error: "Stopped after " + seconds + " seconds.", files: [] });
-      }, seconds * 1000 + 5000);
-      w.onmessage = function (event) {
-        var data = event.data || {};
-        if (data.type !== "result" || data.call_id !== request.call_id || done) return;
-        done = true;
-        clearTimeout(timer);
-        var out = String(data.stdout || "");
-        var cap = Number(limits.output_chars) || 20000;
-        resolve({ stdout: out.slice(0, cap), result: data.result, error: data.error || "", files: data.files || [] });
-      };
-      w.postMessage({ type: "run", request: request });
+    return sandbox.run(request, seconds).then(function (result) {
+      var cap = Number(limits.output_chars) || 20000;
+      return { stdout: result.stdout.slice(0, cap), result: result.result,
+               error: result.error, files: result.files };
     });
   }
 

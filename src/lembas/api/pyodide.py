@@ -12,16 +12,36 @@ directory (`services/pyodide_files.py`, `available()`). Pyodide is CPython in
 WebAssembly, run in a worker in the person's browser: nothing runs on this
 machine, and the code sees only the files the tool hands it.
 
+**The code runs in a sealed frame, not on the chat's page**
+(`GET /python/frame`, `security/sealed.runner_policy`). A model wrote it, and
+Pyodide hands Python everything a script has (`import js`): in a worker of
+this application's own origin that is the person's session -- their chats,
+their settings, a new API token. So the worker is made inside a document
+with an origin of its own (`sandbox allow-scripts`, no `allow-same-origin`):
+no cookie reaches it, this application is another site to it, and its policy
+lets it ask for nothing but Pyodide's own files. The page hands it the code
+and the bytes of the files the tool named, and reads back one answer, by
+`postMessage` (`js/python-sandbox.js`, `js/python-frame.js`). The same frame
+runs a `.py` file's Run button.
+
 `GET /vendor/pyodide/<version>/<name>` serves those files, and only those: a
 name the lock lists, of the pinned version, once it is verified. Public like
 `/static/`, because nothing in it is anybody's -- it is a release of somebody
-else's software, byte for byte.
+else's software, byte for byte -- and readable from any origin
+(`Access-Control-Allow-Origin: *`), because the sealed frame that loads them
+has none, and they are sent no cookie.
 """
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Body, HTTPException, status
-from fastapi.responses import FileResponse, JSONResponse, Response
+import base64
+import hashlib
+import json
+import re
+from functools import lru_cache
+
+from fastapi import APIRouter, Body, HTTPException, Request, status
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
 from lembas.api.deps import Db, RequiredUser
 from lembas.db.models import Chat
@@ -66,7 +86,95 @@ async def pyodide_file(version: str, name: str) -> Response:
             "X-Content-Type-Options": "nosniff",
             # The version is in the address, so a file under it never changes.
             "Cache-Control": "public, max-age=31536000, immutable",
+            # The sealed frame is an opaque origin: to it these are another
+            # site's files, read without credentials.
+            "Access-Control-Allow-Origin": "*",
+            "Cross-Origin-Resource-Policy": "cross-origin",
         },
+    )
+
+
+# --- The sealed frame ----------------------------------------------------------------
+FRAME_PATH = "/python/frame"
+# The most the frame passes on, whatever the code says: the ceilings of both
+# uses (the tool cuts further, to the limits of its call).
+FRAME_OUTPUT_CHARS = 1_000_000
+FRAME_CODE_CHARS = 1_000_000
+FRAME_FILES = 4  # times one file's limit, for everything one call saves
+
+_FRAME = """<!doctype html>
+<html><head><meta charset="utf-8"><title></title></head>
+<body>
+<script type="application/json" id="config">/*CONFIG*/</script>
+<script>/*SCRIPT*/</script>
+</body></html>
+"""
+_ORIGIN = re.compile(r"^https?://[A-Za-z0-9.\-]+(:\d{1,5})?$|^https?://\[[0-9A-Fa-f:.]+\](:\d{1,5})?$")
+
+
+def frame_limits() -> dict[str, int]:
+    from lembas.services.tools import files as file_tools
+
+    return {
+        "output_chars": FRAME_OUTPUT_CHARS,
+        "code_chars": FRAME_CODE_CHARS,
+        "file_bytes": file_tools.PYTHON_FILE_BYTES,
+        "files_bytes": file_tools.PYTHON_FILE_BYTES * FRAME_FILES,
+    }
+
+
+@lru_cache(maxsize=4)
+def _frame_scripts(stamp: tuple) -> tuple[str, str, str]:
+    """The frame's own script, its hash for the policy, and the worker's text."""
+    from lembas.web.templating import STATIC_DIR
+
+    script = (STATIC_DIR / "js" / "python-frame.js").read_text(encoding="utf-8")
+    script = script.replace("</script", "<\\/script")
+    worker = (STATIC_DIR / "js" / "python-worker.js").read_text(encoding="utf-8")
+    digest = base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii")
+    return script, f"sha256-{digest}", worker
+
+
+def _stamp() -> tuple:
+    from lembas.web.templating import STATIC_DIR
+
+    return tuple(
+        (STATIC_DIR / "js" / name).stat().st_mtime_ns
+        for name in ("python-frame.js", "python-worker.js")
+    )
+
+
+def frame_origin(request: Request) -> str:
+    """This instance as the browser reached it, for the frame's policy to
+    name Pyodide's address by. Anything that is not plainly an origin is
+    refused: it goes into a header."""
+    from lembas.api.devices import public_base
+
+    origin = public_base(request)
+    if not _ORIGIN.fullmatch(origin):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST)
+    return origin
+
+
+@router.get(FRAME_PATH)
+async def python_frame(request: Request, db: Db, user: RequiredUser) -> Response:
+    """The document Python runs in: sealed, and holding nothing of anybody's.
+
+    The same for every chat and every person -- the code and the files come
+    by message from the page that frames it. Served only where Python is
+    switched on and Pyodide is here."""
+    if not (enabled(db) and available()):
+        raise HTTPException(status.HTTP_409_CONFLICT, t("Python is not switched on here."))
+    from lembas.security import sealed
+
+    origin = frame_origin(request)
+    script, script_hash, worker = _frame_scripts(_stamp())
+    config = json.dumps(
+        {"index": origin + index_url(), "worker": worker, "limits": frame_limits()}
+    ).replace("<", "\\u003c")
+    document = _FRAME.replace("/*CONFIG*/", config).replace("/*SCRIPT*/", script)
+    return HTMLResponse(
+        document, headers=sealed.runner_headers(origin, index_url(), script_hash)
     )
 
 
@@ -159,8 +267,19 @@ def _register() -> None:
 
     templates.env.globals["python_runner"] = python_runner
     templates.env.globals["pyodide_index_url"] = index_url
+    templates.env.globals["python_frame_src"] = lambda: FRAME_PATH
+    templates.env.globals["python_frame_limits"] = frame_limits
 
 
 _register()
 
-__all__ = ["available", "enabled", "index_url", "offered", "python_runner", "router"]
+__all__ = [
+    "FRAME_PATH",
+    "available",
+    "enabled",
+    "frame_limits",
+    "index_url",
+    "offered",
+    "python_runner",
+    "router",
+]

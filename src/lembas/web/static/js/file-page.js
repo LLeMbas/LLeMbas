@@ -7,11 +7,12 @@
     save the preview is fetched again; before one it says it shows the saved
     file.
   * Run (a `.py` file, when Python is switched on here) runs the editor's text
-    in Pyodide, in a Web Worker in this browser -- the `python` tool's own
-    worker (python-worker.js), which sees only what it is handed: here, the
-    code and nothing else. What it printed, its last value or its error are
-    shown under the file as text. Stop ends the worker. `data-run-now` (the
-    explorer's Run button) runs it once on arrival.
+    in Pyodide, in this browser -- in the `python` tool's sealed frame
+    (python-sandbox.js), never on this page: a file may be one a model wrote,
+    and it gets the code and nothing else, no cookie and no network. What it
+    printed, its last value or its error are shown under the file as text.
+    Stop ends the frame. `data-run-now` (the explorer's Run button) runs it
+    once on arrival.
 */
 (function () {
   "use strict";
@@ -71,25 +72,21 @@
   });
 
   /* --- Run ------------------------------------------------------------------- */
-  var workerSrc = page.dataset.runWorker;
-  var indexUrl = page.dataset.runIndex;
+  var frameSrc = page.dataset.runFrame;
   var panel = page.querySelector("[data-run-panel]");
   var button = page.querySelector("[data-file-run]");
-  if (!workerSrc || !indexUrl || !panel || !button) return;
+  if (!frameSrc || !window.lembasPythonSandbox || !panel || !button) return;
 
   var out = panel.querySelector("[data-run-out]");
   var state = panel.querySelector("[data-run-state]");
   var stop = panel.querySelector("[data-run-stop]");
   var close = panel.querySelector("[data-run-close]");
-  var worker = null;
+  var sandbox = window.lembasPythonSandbox(frameSrc, {
+    output_chars: Number(page.dataset.runOutputChars),
+    file_bytes: 0,
+    files_bytes: 0,
+  });
   var running = null;
-
-  function fresh() {
-    if (worker) worker.terminate();
-    worker = new Worker(workerSrc, { type: "module" });
-    worker.postMessage({ type: "init", indexURL: indexUrl });
-    return worker;
-  }
 
   function finish(text, error, said) {
     running = null;
@@ -109,35 +106,26 @@
     if (running) return;
     panel.hidden = false;
     out.textContent = "";
-    state.textContent = worker ? t("Running…") : t("Starting Python… (the first run downloads it)");
+    state.textContent = sandbox.loaded() ? t("Running…") : t("Starting Python… (the first run downloads it)");
     button.disabled = true;
     stop.hidden = false;
     var id = "run-" + Date.now();
     var started = Date.now();
-    var w = worker || fresh();
     running = id;
-    w.onmessage = function (event) {
-      var data = event.data || {};
-      if (data.type !== "result" || data.call_id !== id || running !== id) return;
-      var text = String(data.stdout || "");
-      if (data.result != null && data.result !== "") text += (text ? "\n" : "") + String(data.result);
+    sandbox.run({ call_id: id, code: source(), files: [], save: [] }, 0).then(function (data) {
+      if (running !== id || data.stopped) return;
+      var text = data.stdout;
+      if (data.result != null && data.result !== "") text += (text ? "\n" : "") + data.result;
       var seconds = ((Date.now() - started) / 1000).toFixed(1);
       finish(text, data.error || "", data.error ? t("Failed after %(s)s s", { s: seconds })
                                                : t("Finished in %(s)s s", { s: seconds }));
-    };
-    w.onerror = function (event) {
-      if (running !== id) return;
-      finish("", String(event.message || t("Python could not start.")), t("Failed"));
-      worker = null;
-    };
-    w.postMessage({ type: "run", request: { call_id: id, code: source(), files: [], save: [] } });
+    });
   }
 
   button.addEventListener("click", run);
   stop.addEventListener("click", function () {
     if (!running) return;
-    if (worker) worker.terminate();
-    worker = null;
+    sandbox.stop();
     finish(out.textContent, "", t("Stopped"));
   });
   close.addEventListener("click", function () { panel.hidden = true; });
