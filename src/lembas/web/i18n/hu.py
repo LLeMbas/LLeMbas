@@ -470,7 +470,6 @@ MESSAGES: dict[str, str] = {
     "Check for releases on a schedule and install the ones the policy allows — only when nothing is running and nobody has been active for a while, and always after a backup. Off by default.": "Kiadások ütemezett keresése, és a szabályzat által engedélyezettek telepítése – csak akkor, ha semmi sem fut, és egy ideje senki sem aktív, és mindig biztonsági mentés után. Alapértelmezésként kikapcsolva.",
     "Checkout": "Checkout",
     "Commit": "Commit",
-    "Every release": "Minden kiadás",
     "Every restart ends every open terminal session — a command still running on the far side is cut off. A reply being written is saved with whatever it has.": "Minden újraindítás véget vet minden nyitott terminál-munkamenetnek – a túloldalon még futó parancs megszakad. Az éppen íródó válasz azzal együtt mentődik, amennyi elkészült belőle.",
     "Fixes and features": "Javítások és újdonságok",
     "Fixes only": "Csak javítások",

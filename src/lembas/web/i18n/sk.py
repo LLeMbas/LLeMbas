@@ -1335,7 +1335,6 @@ MESSAGES.update(
         'Install automatically': 'Inštalovať automaticky',
         "Fixes only": "Len opravy",
         "Fixes and features": "Opravy a funkcie",
-        'Every release': 'Každé vydanie',
         "Judged on the newest release, because that is the one installed. A new major version is never installed automatically.": "Posudzuje sa najnovšie vydanie, lebo práve to sa nainštaluje. Nová hlavná verzia sa nikdy neinštaluje automaticky.",
         'Check every (hours)': 'Kontrolovať každých (hodín)',
         'Last checked %(when)s UTC.': 'Naposledy skontrolované %(when)s UTC.',

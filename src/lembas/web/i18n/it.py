@@ -470,7 +470,6 @@ MESSAGES: dict[str, str] = {
     "Check for releases on a schedule and install the ones the policy allows — only when nothing is running and nobody has been active for a while, and always after a backup. Off by default.": "Cerca nuove versioni a intervalli regolari e installa quelle consentite dalla politica — solo quando nulla è in esecuzione e nessuno è attivo da un po', e sempre dopo un backup. Disattivato per impostazione predefinita.",
     "Checkout": "Checkout",
     "Commit": "Commit",
-    "Every release": "Ogni versione",
     "Every restart ends every open terminal session — a command still running on the far side is cut off. A reply being written is saved with whatever it has.": "Ogni riavvio chiude tutte le sessioni di terminale aperte — un comando ancora in esecuzione sulla macchina remota viene interrotto. Una risposta in fase di scrittura viene salvata con ciò che contiene.",
     "Fixes and features": "Correzioni e funzionalità",
     "Fixes only": "Solo correzioni",

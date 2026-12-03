@@ -278,7 +278,7 @@
       <select class="select" id="auto-apply" name="auto_apply">
         {% for p in policies %}
         <option value="{{ p }}" {{ 'selected' if auto_values.auto_apply == p }}>
-          {{ {"off": t("Never"), "patch": t("Fixes only"), "minor": t("Fixes and features"), "all": t("Every release")}[p] }}
+          {{ {"off": t("Never"), "patch": t("Fixes only"), "minor": t("Fixes and features")}[p] }}
         </option>
         {% endfor %}
       </select>

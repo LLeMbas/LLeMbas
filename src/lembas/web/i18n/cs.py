@@ -470,7 +470,6 @@ MESSAGES: dict[str, str] = {
     "Check for releases on a schedule and install the ones the policy allows — only when nothing is running and nobody has been active for a while, and always after a backup. Off by default.": "Pravidelně hledat vydání a instalovat ta, která pravidlo dovolí — jen když nic neběží a nikdo chvíli nic nedělal, a vždy po záloze. Ve výchozím stavu vypnuto.",
     "Checkout": "Checkout",
     "Commit": "Commit",
-    "Every release": "Každé vydání",
     "Every restart ends every open terminal session — a command still running on the far side is cut off. A reply being written is saved with whatever it has.": "Každý restart ukončí každou otevřenou relaci terminálu — příkaz, který na druhé straně stále běží, se přeruší. Odpověď, která se právě píše, se uloží s tím, co má.",
     "Fixes and features": "Opravy a funkce",
     "Fixes only": "Jen opravy",

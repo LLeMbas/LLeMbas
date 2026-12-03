@@ -219,3 +219,13 @@ def test_backups_keep_the_newest(db):
         time.sleep(0.01)
     assert backup.prune(2) >= 2
     assert len(_backups()) == 2
+
+
+def test_all_and_minor_were_one_policy_and_now_are_one_name():
+    """No policy crosses a major, so `all` always did what `minor` does: it
+    is no longer offered, and a setting saved as `all` is read as `minor`."""
+    assert "all" not in updates_auto.POLICIES
+    assert updates_auto.policy_of("all") == "minor"
+    assert updates_auto.policy_of("nonsense") == "off"
+    assert updates_auto.allowed("2.1.0", "2.3.0", "all") == updates_auto.allowed(
+        "2.1.0", "2.3.0", "minor") is True

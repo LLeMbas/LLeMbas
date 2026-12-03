@@ -35,6 +35,8 @@ def _seen(db, user) -> None:
 
 def _page(request: Request, state, saved: str = "", *, db=None) -> Response:
     values = settings_store.updates(db) if db is not None else {}
+    if values:
+        values = {**values, "auto_apply": updates_auto.policy_of(values.get("auto_apply"))}
     return render(
         request,
         "admin/updates.html",
@@ -89,7 +91,7 @@ async def save_settings(
     settings_store.replace(
         db,
         {
-            "auto_apply": auto_apply if auto_apply in updates_auto.POLICIES else "off",
+            "auto_apply": updates_auto.policy_of(auto_apply),
             "check_every_hours": min(max(check_every_hours, 1), 168),
             "window": window[:20] if updates_auto._WINDOW.match(window) or not window else "",
             "idle_minutes": min(max(idle_minutes, 0), 1440),

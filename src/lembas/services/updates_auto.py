@@ -6,13 +6,14 @@ reply being written at that moment is lost with it. This waits instead.
 **Checking.** Every `check_every_hours` the ticker fetches tags, exactly as the
 Check button does. Nothing else touches the network.
 
-**Deciding.** With `auto_apply` set -- `patch`, `minor` or `all`, off by default
--- a newer release is *wanted* when it is within the policy: `patch` only when the
+**Deciding.** With `auto_apply` set -- `patch` or `minor`, off by default -- a
+newer release is *wanted* when it is within the policy: `patch` only when the
 major and minor are the same as the running version's, `minor` when the major
-is. **No policy crosses a major version** -- `all` included: a new major is
-installed by hand (services/updates.py says why), so `all` takes every release
-of the running major. The helper always deploys the newest release of its channel, so the policy
-is judged on that one: a minor release out beside a patch is not taken by a
+is. **No policy crosses a major version**: a new major is installed by hand
+(services/updates.py says why), so `minor` takes every release of the running
+major (an old `all` setting is read as `minor`, which it always equalled).
+The helper always deploys the newest release of its channel, so the policy is
+judged on that one: a minor release out beside a patch is not taken by a
 `patch` policy at all, rather than taken as the minor it would really be. An
 administrator's *Apply when idle* wants the newest release whatever the policy.
 
@@ -46,7 +47,17 @@ from lembas.web.i18n import t
 
 log = logging.getLogger(__name__)
 
-POLICIES = ("off", "patch", "minor", "all")
+POLICIES = ("off", "patch", "minor")
+# `all` was offered beside `minor` and did the same, since no policy crosses a
+# major version. A setting saved as `all` still means it.
+ALIASES = {"all": "minor"}
+
+
+def policy_of(value: object) -> str:
+    """A stored policy as one of `POLICIES`; anything unknown is off."""
+    name = str(value or "off")
+    name = ALIASES.get(name, name)
+    return name if name in POLICIES else "off"
 _WINDOW = re.compile(r"^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$")
 
 
@@ -82,11 +93,12 @@ def allowed(current: str, target: str, policy: str) -> bool:
     """Whether `policy` takes this jump. Never a downgrade, never a non-release,
     and never a new major version, whatever the policy."""
     have, want = _version(current), _version(target)
+    policy = ALIASES.get(policy, policy)
     if have is None or want is None or want <= have or policy not in POLICIES:
         return False
     if want[0] != have[0]:
         return False
-    if policy in ("all", "minor"):
+    if policy == "minor":
         return True
     if policy == "patch":
         return want[:2] == have[:2]
@@ -233,7 +245,7 @@ async def tick(*, now: float | None = None, moment: datetime | None = None) -> N
     try:
         with session_scope() as db:
             values = settings_store.updates(db)
-        policy = str(values.get("auto_apply") or "off")
+        policy = policy_of(values.get("auto_apply"))
         every = float(values.get("check_every_hours") or 6) * 3600
         if STATE.requested:
             return
@@ -315,6 +327,7 @@ class ActivityMiddleware:
 
 __all__ = [
     "POLICIES",
+    "policy_of",
     "STATE",
     "ActivityMiddleware",
     "allowed",

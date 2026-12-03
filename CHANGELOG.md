@@ -85,9 +85,25 @@ at <https://llembas.eu/changelog.html>.
   service account's directory, where that account could have turned a record
   into a link and had the helper, running as root, write through it. The
   records move to a directory of root's own, once, on the next update.
+- **A sign-in no longer sends you to another site.** The address a sign-in
+  returns to was checked for `//` but not for `/\`, which browsers read the
+  same way. Every return address is now checked by one rule.
+- **Text a model writes cannot dress itself as the interface.** A model may
+  write HTML into an answer, and a class of the application's own on it -- a
+  button's, a dialog's -- drew its words as part of the page. Only the classes
+  the renderer itself writes are kept.
+- **A picture's address on `/v1` opens that picture and nothing else.** The
+  address a picture made through `/v1/images/generations` is fetched from
+  served any of the account's files to the same token, uploads included.
+- A page's style sheet full of unclosed comments no longer takes seconds to
+  check.
 
 ### Fixed
 
+- **Automatic updates offer three choices, not four.** "Fixes and features"
+  and "Every release" did the same, since a new major version is never
+  installed automatically; the second is gone, and an instance set to it keeps
+  doing exactly what it did.
 - **Deleting a group removes what was shared with it**, as its page says.
 - **Texts.** The hint for the skills store's remote said "no forge is
   needed"; it now says what a remote is. The automatic-update policies named
