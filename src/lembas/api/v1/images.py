@@ -232,7 +232,7 @@ async def generations(request: Request, db: Db, caller: ModelsCaller):
                     payload=payload,
                     filename=f"{slug}-{int(time.time())}-{number}.png",
                     keep_original=True,
-                    source_label="Image generation",
+                    source_label=GENERATED,
                     source_path=f"{made_with} · API",
                 )
             except files_service.FileError as exc:
@@ -311,25 +311,37 @@ class _Context:
         self.image_config = values
 
 
+# What a picture made here is marked as, so the route below serves those and
+# nothing else of the caller's.
+GENERATED = "Image generation"
+
+
 @router.get("/v1/files/{attachment_id}/content")
 async def file_content(db: Db, caller: ModelsCaller, attachment_id: str) -> Response:
-    """One of the caller's own files -- a picture `/v1/images/generations` made
-    -- fetched with the same token. Anybody else's is a 404, as on the web."""
+    """A picture `/v1/images/generations` made for the caller, fetched with the
+    same token. Anything else -- somebody else's file, or one of the caller's
+    own that this route did not make, an upload in a chat -- is a 404: a token
+    with the `models` scope is not a way into a person's attachments."""
     from lembas.db.models import Attachment
     from lembas.services import files as files_service
 
     attachment = db.get(Attachment, attachment_id)
-    if attachment is None or attachment.user_id != caller.user.id:
+    if (
+        attachment is None
+        or attachment.user_id != caller.user.id
+        or not attachment.is_image
+        or attachment.source_label != GENERATED
+    ):
         return error_response(404, "There is no such file.", "not_found_error")
     path = files_service.stored_path(attachment.stored_name)
     if path is None:
         return error_response(404, "That file is no longer on disk.", "not_found_error")
     return FileResponse(
         path,
-        media_type=attachment.media_type if attachment.is_image else "application/octet-stream",
+        media_type=attachment.media_type,
         headers={
             "Content-Disposition": files_service.content_disposition(
-                "inline" if attachment.is_image else "attachment", attachment.filename
+                "inline", attachment.filename
             ),
             "Cache-Control": "private, max-age=86400",
             "X-Content-Type-Options": "nosniff",

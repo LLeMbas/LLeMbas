@@ -390,6 +390,19 @@ def test_a_picture_comes_back_as_a_url_the_same_token_can_fetch(client, db, regi
     assert db.scalar(select(Usage)).images == 1
 
 
+def test_only_a_picture_this_route_made_is_served(client, db, registered, fake):
+    """The caller's own upload is not reached through the `models` door."""
+    from lembas.services import files as files_service
+
+    _drawing(db)
+    headers = _bearer(db)
+    owner = db.scalar(select(User))
+    upload = files_service.store(db, user_id=owner.id, chat_id=None,
+                                 payload=b"notes", filename="notes.txt")
+    db.commit()
+    assert client.get(f"/v1/files/{upload.id}/content", headers=headers).status_code == 404
+
+
 def test_somebody_else_s_picture_is_a_404(client, db, registered, fake):
     _drawing(db)
     url = client.post(
