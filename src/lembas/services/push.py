@@ -55,6 +55,7 @@ having a bad hour is not a reason to lose somebody's registration.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hmac
 import json
@@ -287,17 +288,24 @@ async def send_one(db: DBSession, subscription: PushSubscription, payload: dict[
     # outlives that check: a name that pointed at a push service when it was
     # registered can point inside the network later, and this is the side that
     # actually opens the socket.
+    # The address is vetted where the socket is opened (`guarded_client`),
+    # on the addresses connected to; the answer's body is never read.
     try:
-        fetch_service.check_url(subscription.endpoint)
-    except FetchError as exc:
+        fetch_service.check_address(subscription.endpoint)
+        async with (
+            asyncio.timeout(20.0),
+            fetch_service.guarded_client(timeout=10.0) as client,
+            client.stream(
+                "POST", subscription.endpoint, content=encrypted, headers=headers
+            ) as response,
+        ):
+            pass
+    except (FetchError, TimeoutError) as exc:
         log.warning(
-            "refusing to push to %s: %s", _audience(subscription.endpoint), exc.message
+            "refusing to push to %s: %s", _audience(subscription.endpoint),
+            getattr(exc, "message", "no answer in time"),
         )
         return False
-
-    try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            response = await client.post(subscription.endpoint, content=encrypted, headers=headers)
     except httpx.RequestError as exc:
         log.warning("push to %s failed: %s", _audience(subscription.endpoint), exc)
         return False

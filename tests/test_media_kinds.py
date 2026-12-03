@@ -431,7 +431,8 @@ def test_a_picture_is_edited_by_the_providers_model_and_lands_in_both_places(
                         lambda **kw: real(transport=httpx.MockTransport(handle), **kw))
     from lembas.services import fetch as fetch_service
 
-    monkeypatch.setattr(fetch_service, "check_url", lambda url, **_: url)
+    monkeypatch.setattr(fetch_service, "check_address", lambda url, **_: url)
+    monkeypatch.setattr(fetch_service, "resolve", _public)
     outcome = run(tools.run_edit(world["context"], {"prompt": "make it dusk"}))
     assert outcome.event["status"] == "ok", outcome.content
     assert seen["path"] == "/api/v1/services/aigc/multimodal-generation/generation"
@@ -528,7 +529,8 @@ def test_a_drawn_picture_is_also_in_files_and_a_providers_failure_forbids_a_retr
                         lambda **kw: real(transport=httpx.MockTransport(handle), **kw))
     from lembas.services import fetch as fetch_service
 
-    monkeypatch.setattr(fetch_service, "check_url", lambda url, **_: url)
+    monkeypatch.setattr(fetch_service, "check_address", lambda url, **_: url)
+    monkeypatch.setattr(fetch_service, "resolve", _public)
     outcome = run(image_tool.run(world["context"], {"prompt": "a kite"}))
     assert outcome.event["status"] == "ok", outcome.content
     media = outcome.event["media"]
@@ -702,7 +704,8 @@ def test_an_edits_cost_is_counted_even_when_the_copy_into_files_fails(db, world,
                         lambda **kw: real(transport=httpx.MockTransport(handle), **kw))
     from lembas.services import fetch as fetch_service
 
-    monkeypatch.setattr(fetch_service, "check_url", lambda url, **_: url)
+    monkeypatch.setattr(fetch_service, "check_address", lambda url, **_: url)
+    monkeypatch.setattr(fetch_service, "resolve", _public)
 
     def broken(*_a, **_kw):
         raise RuntimeError("the tree would not take it")
@@ -778,7 +781,8 @@ def test_a_drawn_picture_that_could_not_be_saved_forbids_a_retry(db, world, monk
                         lambda **kw: real(transport=httpx.MockTransport(handle), **kw))
     from lembas.services import fetch as fetch_service
 
-    monkeypatch.setattr(fetch_service, "check_url", lambda url, **_: url)
+    monkeypatch.setattr(fetch_service, "check_address", lambda url, **_: url)
+    monkeypatch.setattr(fetch_service, "resolve", _public)
 
     def full(*_a, **_kw):
         raise OSError("No space left on device")
@@ -812,3 +816,8 @@ def test_a_number_that_is_not_one_is_no_opinion_in_the_picture_settings(client, 
     assert [stored[k] for k in ("default_steps", "default_cfg", "default_denoise",
                                 "default_width")] == ["", "", "", ""]
     assert stored["per_image"] == 0
+
+
+async def _public(host, port):
+    """A made-up host, resolved to a public address for the guarded client."""
+    return ["93.184.216.34"]

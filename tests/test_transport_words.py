@@ -57,7 +57,12 @@ def test_a_fetched_page_that_does_not_decode_says_so(monkeypatch):
         return real(*args, **kwargs)
 
     monkeypatch.setattr(fetch.httpx, "AsyncClient", client)
-    monkeypatch.setattr(fetch, "check_url", lambda url, **kwargs: url)
+    monkeypatch.setattr(fetch, "check_address", lambda url, **kwargs: url)
+
+    async def public(host, port):
+        return ["93.184.216.34"]
+
+    monkeypatch.setattr(fetch, "resolve", public)
     with pytest.raises(fetch.FetchError) as caught:
         asyncio.run(fetch.fetch("http://pages.example.org/"))
     assert "could not be read" in caught.value.message

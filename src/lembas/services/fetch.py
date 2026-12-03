@@ -16,6 +16,7 @@ addresses are checked after resolution and redirects are followed by hand.
 
 from __future__ import annotations
 
+import asyncio
 import ipaddress
 import logging
 import re
@@ -24,6 +25,7 @@ from dataclasses import dataclass
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse, urlunparse
 
+import httpcore
 import httpx
 import nh3
 
@@ -38,6 +40,9 @@ MAX_PAGE_BYTES = 5 * 1024 * 1024
 MAX_TEXT_CHARS = 120_000
 MAX_REDIRECTS = 5
 TIMEOUT = 20.0
+# The whole of one fetch, redirects and a slow trickle of a body included:
+# `TIMEOUT` is per read, so a server sending a byte a second never meets it.
+DEADLINE = 45.0
 
 # Sent because a plain httpx user agent is blocked by a good number of sites,
 # and being honest about what this is beats impersonating a browser.
@@ -173,8 +178,13 @@ def _is_public(address: str) -> bool:
     )
 
 
-def check_url(url: str, *, allow_private: bool = False) -> str:
-    """Validate a URL and return it normalised. Raises FetchError if refused."""
+def check_address(url: str, *, allow_private: bool = False) -> str:
+    """What can be judged of a URL without looking its name up: http or https,
+    a host, and -- when the host is an address -- a public one. Returns it
+    normalised; raises FetchError if refused.
+
+    The name itself is vetted where the connection is made
+    (`guarded_client`), once, on the addresses actually connected to."""
     try:
         parsed = urlparse(url.strip())
     except ValueError as exc:
@@ -184,26 +194,167 @@ def check_url(url: str, *, allow_private: bool = False) -> str:
         raise FetchError("Only http and https addresses can be fetched.")
     if not parsed.hostname:
         raise FetchError("That URL has no host.")
-
     if not allow_private:
+        try:
+            literal = ipaddress.ip_address(parsed.hostname)
+        except ValueError:
+            literal = None
+        if literal is not None and not _is_public(str(literal)):
+            raise _refused(parsed.hostname)
+    return urlunparse(parsed)
+
+
+def _refused(host: str) -> FetchError:
+    return FetchError(
+        f"{host} resolves to a private or local address. "
+        "An administrator can allow this under Admin → Web search if "
+        "fetching from this network is intended."
+    )
+
+
+def check_url(url: str, *, allow_private: bool = False) -> str:
+    """Validate a URL and return it normalised. Raises FetchError if refused.
+
+    Looks the name up, on the calling thread: for a form's early answer. A
+    request is made through `guarded_client`, which vets the addresses it
+    connects to whatever this said earlier."""
+    checked = check_address(url, allow_private=allow_private)
+    if not allow_private:
+        host = urlparse(checked).hostname or ""
         try:
             # Resolved, not parsed: a hostname pointing at 127.0.0.1 is the
             # obvious way past a check that only looks at the text of the URL.
-            resolved = socket.getaddrinfo(parsed.hostname, None)
+            resolved = socket.getaddrinfo(host, None)
         except socket.gaierror as exc:
-            raise FetchError(f"Could not resolve {parsed.hostname}.") from exc
+            raise FetchError(f"Could not resolve {host}.") from exc
 
         addresses = {info[4][0] for info in resolved}
         # Every address, not any: a name resolving to one public and one private
         # address must not be usable to reach the private one.
         if not addresses or not all(_is_public(address) for address in addresses):
-            raise FetchError(
-                f"{parsed.hostname} resolves to a private or local address. "
-                "An administrator can allow this under Admin → Web search if "
-                "fetching from this network is intended."
-            )
+            raise _refused(host)
+    return checked
 
-    return urlunparse(parsed)
+
+# --- Connecting only where the check said --------------------------------------------
+# A name checked and then connected to is looked up twice, and its owner can
+# answer differently the second time (DNS rebinding): public for the check,
+# the router a moment later. So the guarded client does not check and then
+# connect; it looks the name up once, off the event loop, vets every address,
+# and connects to a vetted address itself -- the URL's name still goes in
+# `Host` and in the TLS handshake (SNI), because httpx sends those from the URL,
+# not from the address connected to. Every new connection is vetted the same
+# way, so every redirect is too.
+
+
+async def resolve(host: str, port: int) -> list[str]:
+    """The addresses of `host`, in the resolver's order. Off the event loop
+    (`loop.getaddrinfo` runs in the default executor). Replaced in tests."""
+    loop = asyncio.get_running_loop()
+    try:
+        infos = await loop.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise FetchError(f"Could not resolve {host}.") from exc
+    out: list[str] = []
+    for info in infos:
+        address = str(info[4][0])
+        if address not in out:
+            out.append(address)
+    return out
+
+
+class _VettedBackend(httpcore.AsyncNetworkBackend):
+    """httpcore's network backend, connecting only to vetted addresses.
+
+    A refusal is a `FetchError`, which httpx passes through unchanged (it
+    maps only httpcore's own errors), so a caller sees the guard's sentence."""
+
+    def __init__(self, allow_private: bool, inner: httpcore.AsyncNetworkBackend | None = None):
+        from httpcore._backends.auto import AutoBackend
+
+        self.allow_private = allow_private
+        self.inner = inner or AutoBackend()
+
+    async def connect_tcp(self, host, port, timeout=None, local_address=None,
+                          socket_options=None):
+        addresses = await resolve(host, port)
+        if not addresses:
+            raise FetchError(f"Could not resolve {host}.")
+        if not self.allow_private and not all(_is_public(a) for a in addresses):
+            raise _refused(host)
+        last: Exception | None = None
+        for address in addresses:
+            try:
+                return await self.inner.connect_tcp(
+                    address, port, timeout=timeout, local_address=local_address,
+                    socket_options=socket_options,
+                )
+            except (httpcore.ConnectError, httpcore.ConnectTimeout) as exc:
+                last = exc
+        assert last is not None
+        raise last
+
+    async def connect_unix_socket(self, path, timeout=None, socket_options=None):
+        raise FetchError("A local socket cannot be fetched.")
+
+    async def sleep(self, seconds: float) -> None:
+        await self.inner.sleep(seconds)
+
+
+def _vet_request(allow_private: bool):
+    async def vet(request: httpx.Request) -> None:
+        host = request.url.host
+        try:
+            ipaddress.ip_address(host)
+            addresses = [host]
+        except ValueError:
+            addresses = await resolve(host, request.url.port or 0)
+        if not allow_private and not all(_is_public(a) for a in addresses):
+            raise _refused(host)
+
+    return vet
+
+
+def guarded_client(*, allow_private: bool = False, **kwargs) -> httpx.AsyncClient:
+    """An `httpx.AsyncClient` whose every connection goes to an address the
+    SSRF guard accepted, looked up once. Every outbound request made on behalf
+    of a person, a model or a stored row is made with one of these.
+
+    Redirects are still followed by hand by the caller (`follow_redirects` is
+    forced off) so a caller can drop what must not cross origins; each hop is
+    a new connection and is vetted here. The environment's proxy settings are
+    not read: through a proxy the name is looked up by the proxy, out of reach
+    of the guard."""
+    kwargs["follow_redirects"] = False
+    kwargs["trust_env"] = False
+    client = httpx.AsyncClient(**kwargs)
+    transport = client._transport
+    if isinstance(transport, httpx.MockTransport):
+        # A test's stand-in opens no connection, so nothing would be vetted:
+        # the same check runs as each request is sent instead.
+        client.event_hooks["request"].append(_vet_request(allow_private))
+        return client
+    if not isinstance(transport, httpx.AsyncHTTPTransport):  # pragma: no cover
+        raise RuntimeError(f"cannot guard a {type(transport).__name__}")
+    # httpx builds the connection pool with its default backend and does not
+    # take one; the pool reads the attribute for every new connection. Held
+    # by `tests/test_fetch_guarded.py`, which fails if a release renames it.
+    pool = transport._pool
+    if not hasattr(pool, "_network_backend"):  # pragma: no cover - an httpx change
+        raise RuntimeError("httpcore's pool has no _network_backend to guard")
+    pool._network_backend = _VettedBackend(allow_private)
+    return client
+
+
+async def read_capped(response: httpx.Response, most: int) -> tuple[bytes, bool]:
+    """A streamed answer's body, at most `most` bytes: (body, cut)."""
+    data = bytearray()
+    async for chunk in response.aiter_bytes():
+        data += chunk
+        if len(data) > most:
+            del data[most:]
+            return bytes(data), True
+    return bytes(data), False
 
 
 def html_to_text(html: str) -> tuple[str, str]:
@@ -442,35 +593,36 @@ async def fetch(url: str, *, allow_private: bool = False, markdown: bool = False
     following would validate the first address and then happily land on
     localhost.
     """
-    current = check_url(url, allow_private=allow_private)
+    current = check_address(url, allow_private=allow_private)
 
     try:
-        async with httpx.AsyncClient(
-            timeout=TIMEOUT, follow_redirects=False, headers={"User-Agent": USER_AGENT}
+        async with asyncio.timeout(DEADLINE), guarded_client(
+            allow_private=allow_private, timeout=TIMEOUT, headers={"User-Agent": USER_AGENT}
         ) as client:
             for _ in range(MAX_REDIRECTS + 1):
-                response = await client.get(current)
+                async with client.stream("GET", current) as response:
+                    if response.is_redirect:
+                        location = response.headers.get("location", "")
+                        if not location:
+                            raise FetchError("That page redirected to nowhere.")
+                        current = check_address(
+                            str(response.url.join(location)), allow_private=allow_private
+                        )
+                        continue
 
-                if response.is_redirect:
-                    location = response.headers.get("location", "")
-                    if not location:
-                        raise FetchError("That page redirected to nowhere.")
-                    current = check_url(
-                        str(response.url.join(location)), allow_private=allow_private
-                    )
-                    continue
-
-                if response.status_code >= 400:
-                    raise FetchError(
-                        f"{current} returned HTTP {response.status_code}."
-                    )
-                break
+                    if response.status_code >= 400:
+                        raise FetchError(
+                            f"{current} returned HTTP {response.status_code}."
+                        )
+                    payload, _cut = await read_capped(response, MAX_PAGE_BYTES)
+                    break
             else:
                 raise FetchError("That page redirected too many times.")
+    except TimeoutError as exc:
+        raise FetchError(f"{current} did not answer within {int(DEADLINE)} seconds.") from exc
     except httpx.RequestError as exc:
         raise FetchError(transport.said(exc, current)) from exc
 
-    payload = response.content[:MAX_PAGE_BYTES]
     content_type = response.headers.get("content-type", "")
 
     bare = content_type.split(";")[0].strip().lower()
@@ -508,4 +660,15 @@ async def fetch(url: str, *, allow_private: bool = False, markdown: bool = False
     )
 
 
-__all__ = ["FetchError", "Fetched", "check_url", "fetch", "html_to_markdown", "html_to_text"]
+__all__ = [
+    "FetchError",
+    "Fetched",
+    "check_address",
+    "check_url",
+    "fetch",
+    "guarded_client",
+    "html_to_markdown",
+    "html_to_text",
+    "read_capped",
+    "resolve",
+]

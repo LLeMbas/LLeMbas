@@ -158,7 +158,12 @@ def far(monkeypatch) -> Far:
     # made-up host does not resolve here.
     from lembas.services import fetch as fetch_service
 
-    monkeypatch.setattr(fetch_service, "check_url", lambda url, **_: url)
+    monkeypatch.setattr(fetch_service, "check_address", lambda url, **_: url)
+
+    async def public(host, port):
+        return ["93.184.216.34"]
+
+    monkeypatch.setattr(fetch_service, "resolve", public)
     return handler
 
 
@@ -791,15 +796,13 @@ def test_a_video_link_on_the_connections_own_private_host_is_fetched(db, world, 
     from lembas.services import fetch as fetch_service
 
     seen: list[tuple[str, bool]] = []
-    real_check = fetch_service.check_url
+    real_check = fetch_service.check_address
 
     def check(url, **kwargs):
         seen.append((url, bool(kwargs.get("allow_private"))))
-        if not kwargs.get("allow_private"):
-            return real_check(url, **kwargs)
-        return url
+        return real_check(url, **kwargs)
 
-    monkeypatch.setattr(fetch_service, "check_url", check)
+    monkeypatch.setattr(fetch_service, "check_address", check)
     run(tools.run_video(world["context"], {"prompt": "a kite", "seconds": 5}))
     run(jobs.tick(everything=True))
     job = the_job(db)

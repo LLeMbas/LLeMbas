@@ -122,13 +122,13 @@ async def fetch_url(url: str, *, allow_private: bool = False) -> Look:
 
 async def _fetch(url: str, allow_private: bool) -> Look:
     try:
-        current = fetch_service.check_url(url, allow_private=allow_private)
+        current = fetch_service.check_address(url, allow_private=allow_private)
     except fetch_service.FetchError as exc:
         raise WatchError(exc.message) from exc
     headers = {"User-Agent": fetch_service.USER_AGENT}
     try:
-        async with httpx.AsyncClient(
-            timeout=TIMEOUT, follow_redirects=False, headers=headers
+        async with fetch_service.guarded_client(
+            allow_private=allow_private, timeout=TIMEOUT, headers=headers
         ) as client:
             for _ in range(fetch_service.MAX_REDIRECTS + 1):
                 async with client.stream("GET", current) as response:
@@ -136,26 +136,18 @@ async def _fetch(url: str, allow_private: bool) -> Look:
                         location = response.headers.get("location", "")
                         if not location:
                             raise WatchError("That page redirected to nowhere.")
-                        try:
-                            current = fetch_service.check_url(
-                                str(response.url.join(location)), allow_private=allow_private
-                            )
-                        except fetch_service.FetchError as exc:
-                            raise WatchError(exc.message) from exc
+                        current = fetch_service.check_address(
+                            str(response.url.join(location)), allow_private=allow_private
+                        )
                         continue
                     if response.status_code >= 400:
                         raise WatchError(f"{current} returned HTTP {response.status_code}.")
-                    raw = bytearray()
-                    truncated = False
-                    async for piece in response.aiter_bytes():
-                        raw += piece
-                        if len(raw) > MAX_BYTES:
-                            truncated = True
-                            del raw[MAX_BYTES:]
-                            break
-                    text = bytes(raw).decode(response.encoding or "utf-8", "replace")
-                    return Look(text, digest(bytes(raw)), len(raw), truncated)
+                    raw, truncated = await fetch_service.read_capped(response, MAX_BYTES)
+                    text = raw.decode(response.encoding or "utf-8", "replace")
+                    return Look(text, digest(raw), len(raw), truncated)
             raise WatchError("That page redirected too many times.")
+    except fetch_service.FetchError as exc:
+        raise WatchError(exc.message) from exc
     except httpx.RequestError as exc:
         raise WatchError(transport.said(exc, current)) from exc
 

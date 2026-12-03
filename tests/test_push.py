@@ -77,6 +77,16 @@ def resolvable_push_service(monkeypatch):
 
     for module in ("lembas.api.push", "lembas.services.push"):
         monkeypatch.setattr(f"{module}.fetch_service.check_url", stand_in)
+
+    # The send's own guard looks the name up where it connects.
+    real_resolve = real_fetch.resolve
+
+    async def resolve(host, port):
+        if host.endswith(".example"):
+            return ["93.184.216.34"]
+        return await real_resolve(host, port)
+
+    monkeypatch.setattr(real_fetch, "resolve", resolve)
     return stand_in
 
 

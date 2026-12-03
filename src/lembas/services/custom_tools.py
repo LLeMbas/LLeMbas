@@ -28,6 +28,7 @@ was issued for.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from dataclasses import dataclass, field
@@ -374,9 +375,9 @@ async def call(spec: HttpSpec, args: dict[str, Any]) -> ToolOutcome:
     """Run one custom tool. Reports its own failures rather than raising."""
     try:
         url, headers, body = _prepare(spec, args)
-        current = fetch_service.check_url(url, allow_private=spec.allow_private)
+        current = fetch_service.check_address(url, allow_private=spec.allow_private)
         origin = _origin(current)
-        response = await _send(spec, current, headers, body, origin)
+        response, payload = await _send(spec, current, headers, body, origin)
     except fetch_service.FetchError as exc:
         return ToolOutcome(
             f"The {spec.label} tool could not be called: {exc.message}",
@@ -386,7 +387,6 @@ async def call(spec: HttpSpec, args: dict[str, Any]) -> ToolOutcome:
         message = transport.said(exc, f"the {spec.label} tool")
         return ToolOutcome(message, _event(spec, args, status="error", error=str(exc)[:200]))
 
-    payload = response.content[:MAX_RESPONSE_BYTES]
     text = _clip(_as_text(spec, payload, response).strip(), spec.max_chars)
 
     if response.status_code >= 400:
@@ -411,35 +411,58 @@ async def call(spec: HttpSpec, args: dict[str, Any]) -> ToolOutcome:
     return ToolOutcome(text, _event(spec, args, status="ok", text=text[:MAX_EVENT_CHARS]))
 
 
+_CREDENTIAL_WORDS = ("auth", "cookie", "key", "token", "secret", "password", "session")
+
+
+def _credential(name: str) -> bool:
+    """Whether a header's name says it carries a credential."""
+    lowered = name.lower()
+    return any(word in lowered for word in _CREDENTIAL_WORDS)
+
+
 async def _send(
     spec: HttpSpec,
     url: str,
     headers: dict[str, str],
     body: bytes | None,
     origin: tuple[str, str],
-) -> httpx.Response:
-    """Send the request, following redirects by hand so each hop is checked."""
+) -> tuple[httpx.Response, bytes]:
+    """Send the request, following redirects by hand so each hop is checked,
+    and read at most `MAX_RESPONSE_BYTES` of the answer -- all of it within
+    twice the tool's time limit, however slowly the server sends."""
     current = url
-    async with httpx.AsyncClient(timeout=spec.timeout, follow_redirects=False) as client:
-        for _ in range(fetch_service.MAX_REDIRECTS + 1):
-            response = await client.request(
-                spec.method, current, headers=headers, content=body
-            )
-            if not response.is_redirect:
-                return response
-
-            location = response.headers.get("location", "")
-            if not location:
-                raise fetch_service.FetchError("That tool redirected to nowhere.")
-            current = fetch_service.check_url(
-                str(response.url.join(location)), allow_private=spec.allow_private
-            )
-            if _origin(current) != origin:
-                # A server that can redirect us anywhere must not be able to
-                # redirect us at somebody else carrying the key.
-                if spec.secret_header:
-                    headers.pop(spec.secret_header, None)
-                origin = _origin(current)
+    try:
+        async with asyncio.timeout(spec.timeout * 2), fetch_service.guarded_client(
+            allow_private=spec.allow_private, timeout=spec.timeout
+        ) as client:
+            for _ in range(fetch_service.MAX_REDIRECTS + 1):
+                async with client.stream(
+                    spec.method, current, headers=headers, content=body
+                ) as response:
+                    if not response.is_redirect:
+                        payload, _cut = await fetch_service.read_capped(
+                            response, MAX_RESPONSE_BYTES
+                        )
+                        return response, payload
+                    location = response.headers.get("location", "")
+                if not location:
+                    raise fetch_service.FetchError("That tool redirected to nowhere.")
+                current = fetch_service.check_address(
+                    str(response.url.join(location)), allow_private=spec.allow_private
+                )
+                if _origin(current) != origin:
+                    # A server that can redirect us anywhere must not be able to
+                    # redirect us at somebody else carrying the key -- the
+                    # administrator's secret header, or a credential typed
+                    # among the extra headers.
+                    for name in list(headers):
+                        if name.lower() == spec.secret_header.lower() or _credential(name):
+                            headers.pop(name, None)
+                    origin = _origin(current)
+    except TimeoutError as exc:
+        raise fetch_service.FetchError(
+            f"The {spec.label} tool did not answer within {spec.timeout * 2} seconds."
+        ) from exc
 
     raise fetch_service.FetchError("That tool redirected too many times.")
 

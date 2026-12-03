@@ -177,7 +177,7 @@ async def collect(url: Any, *, limit: int, endpoint: Endpoint | None = None) -> 
 
     The link is what a provider wrote into its answer, so it is treated as an
     address somebody else chose: http or https only, never one that resolves
-    to this machine or this network (`fetch.check_url`), no redirect
+    to this machine or this network (`fetch.guarded_client`), no redirect
     followed, and no more than `limit` bytes read. One exception: a link on
     the **connection's own host** -- the address an administrator typed, as a
     local OpenAI-compatible server answers with -- is fetched wherever that
@@ -187,9 +187,8 @@ async def collect(url: Any, *, limit: int, endpoint: Endpoint | None = None) -> 
     if not isinstance(url, str) or not url.strip():
         raise LLMError(t("The provider's answer named no result."))
     try:
-        checked = fetch_service.check_url(
-            url.strip(), allow_private=_same_origin(url.strip(), endpoint)
-        )
+        allow_private = _same_origin(url.strip(), endpoint)
+        checked = fetch_service.check_address(url.strip(), allow_private=allow_private)
     except fetch_service.FetchError as exc:
         raise LLMError(t("The provider's result could not be fetched: %(why)s",
                          why=exc.message[:MESSAGE_MAX])) from exc
@@ -197,8 +196,8 @@ async def collect(url: Any, *, limit: int, endpoint: Endpoint | None = None) -> 
     try:
         # A ceiling on the whole fetch, not only on each read: a host that
         # sends a byte a minute would otherwise hold a reply open for hours.
-        async with asyncio.timeout(COLLECT_SECONDS), httpx.AsyncClient(
-            timeout=env_settings.request_timeout, follow_redirects=False
+        async with asyncio.timeout(COLLECT_SECONDS), fetch_service.guarded_client(
+            allow_private=allow_private, timeout=env_settings.request_timeout
         ) as client, client.stream("GET", checked) as response:
             if response.status_code != 200:
                 raise LLMError(
@@ -209,6 +208,9 @@ async def collect(url: Any, *, limit: int, endpoint: Endpoint | None = None) -> 
                 data.extend(chunk)
                 if len(data) > limit:
                     raise LLMError(t("The provider's result is larger than this server keeps."))
+    except fetch_service.FetchError as exc:
+        raise LLMError(t("The provider's result could not be fetched: %(why)s",
+                         why=exc.message[:MESSAGE_MAX])) from exc
     except TimeoutError as exc:
         raise LLMError(
             t("The provider's result could not be fetched: %(why)s", why="timeout")

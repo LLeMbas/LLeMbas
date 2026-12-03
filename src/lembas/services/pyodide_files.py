@@ -135,12 +135,13 @@ async def _httpx_download(url: str) -> AsyncIterator[bytes]:
     followed (the address is a release's, and a redirect is not expected)."""
     import httpx
 
-    from lembas.services.fetch import check_url
+    from lembas.services.fetch import check_address, guarded_client
 
-    check_url(url)
+    check_address(url)
+    # The size is the lock's, checked by `download` as the bytes arrive.
     async with (
-        httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=15.0)) as client,
-        client.stream("GET", url, follow_redirects=False) as response,
+        guarded_client(timeout=httpx.Timeout(60.0, connect=15.0)) as client,
+        client.stream("GET", url) as response,
     ):
         if response.status_code != 200:
             raise PyodideError(

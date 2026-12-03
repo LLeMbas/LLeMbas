@@ -52,6 +52,21 @@ at <https://llembas.eu/changelog.html>.
   length. An upload to the files is now limited per request rather than per
   file: several files at once share the one limit. The nginx example sets the
   matching ceiling instead of none.
+- **An address is connected to where it was checked.** A fetched page, a
+  custom tool, a watched address, an MCP server and its sign-in, a push
+  service, a provider's result link and the Python download looked a name up
+  to check it, then let the connection look it up again -- and a name can
+  answer "public" the first time and "the router" the second. The name is now
+  looked up once, every address it gives is checked, and the connection goes
+  to that address; every redirect is checked the same way. Proxy settings in
+  the environment are no longer used for these requests, since through a
+  proxy the name is looked up out of reach of the check.
+- **Every such request reads only so much, and only for so long.** A page, a
+  custom tool's answer and an MCP server's answer are read up to their limit
+  as they arrive, rather than whole and then cut, and each request has one
+  time limit for all of it -- a server sending a byte now and then no longer
+  holds it open. A custom tool redirected to another site no longer takes
+  along any header whose name says it carries a key, a token or a cookie.
 
 ### Fixed
 

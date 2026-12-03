@@ -419,7 +419,7 @@ class _Reach:
             raise McpError(f"{self.name}'s sign-in names an address that is not https.")
         if parts.fragment:
             raise McpError(f"{self.name}'s sign-in names an address with a fragment.")
-        return fetch_service.check_url(url, allow_private=self.allow_private)
+        return fetch_service.check_address(url, allow_private=self.allow_private)
 
 
 def _json(response: httpx.Response) -> dict[str, Any] | None:
@@ -459,8 +459,8 @@ async def _get(reach: _Reach, url: str) -> dict[str, Any] | None:
     hop checked; the whole exchange under one time limit."""
     current = reach.check(url)
     try:
-        async with asyncio.timeout(TIMEOUT * 2), httpx.AsyncClient(
-            timeout=TIMEOUT, follow_redirects=False
+        async with asyncio.timeout(TIMEOUT * 2), fetch_service.guarded_client(
+            allow_private=reach.allow_private, timeout=TIMEOUT
         ) as client:
             for _ in range(fetch_service.MAX_REDIRECTS + 1):
                 response = await _send(
@@ -500,8 +500,8 @@ async def _post(
     target = reach.check(url)
     headers = {"Accept": "application/json", "User-Agent": fetch_service.USER_AGENT}
     try:
-        async with asyncio.timeout(TIMEOUT * 2), httpx.AsyncClient(
-            timeout=TIMEOUT, follow_redirects=False
+        async with asyncio.timeout(TIMEOUT * 2), fetch_service.guarded_client(
+            allow_private=reach.allow_private, timeout=TIMEOUT
         ) as client:
             response = await _send(
                 client, "POST", target, data=form, json=body, headers=headers, auth=basic
@@ -536,9 +536,14 @@ class Provider:
 async def _probe(reach: _Reach) -> dict[str, str]:
     """Ask the server without a credential and read what its 401 says."""
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False) as client:
-            response = await client.post(
-                fetch_service.check_url(reach.server_url, allow_private=reach.allow_private),
+        target = fetch_service.check_address(reach.server_url, allow_private=reach.allow_private)
+        async with asyncio.timeout(TIMEOUT * 2), fetch_service.guarded_client(
+            allow_private=reach.allow_private, timeout=TIMEOUT
+        ) as client:
+            response = await _send(
+                client,
+                "POST",
+                target,
                 json=protocol.request(
                     "initialize",
                     {
@@ -553,6 +558,10 @@ async def _probe(reach: _Reach) -> dict[str, str]:
                     "User-Agent": fetch_service.USER_AGENT,
                 },
             )
+    except _TooLarge:
+        return {}
+    except TimeoutError as exc:
+        raise McpError(f"{reach.name} did not answer in time.") from exc
     except httpx.RequestError as exc:
         raise McpError(transport.said(exc, reach.name)) from exc
     if response.status_code != 401:

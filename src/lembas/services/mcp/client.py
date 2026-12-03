@@ -15,6 +15,7 @@ name resolving to 127.0.0.1 walks past any check that only reads the text.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
@@ -109,7 +110,7 @@ def _headers(spec: McpSpec) -> dict[str, str]:
 
 
 def _endpoint(spec: McpSpec) -> str:
-    url = fetch_service.check_url(spec.url, allow_private=spec.allow_private)
+    url = fetch_service.check_address(spec.url, allow_private=spec.allow_private)
     if spec.secret and spec.secret_placement == SECRET_QUERY:
         joiner = "&" if urlparse(url).query else "?"
         url = f"{url}{joiner}{quote(spec.secret_name)}={quote(spec.secret, safe='')}"
@@ -165,7 +166,11 @@ class Session:
         origin = (urlparse(current).scheme, urlparse(current).netloc)
         for _ in range(fetch_service.MAX_REDIRECTS + 1):
             try:
-                response = await self._client.post(current, json=message, headers=headers)
+                response = await self._post_once(current, message, headers)
+            except TimeoutError as exc:
+                raise McpError(
+                    f"{self.spec.name} did not answer within {self._deadline} seconds."
+                ) from exc
             except httpx.RequestError as exc:
                 raise McpError(transport.said(exc, self.spec.name)) from exc
 
@@ -183,7 +188,7 @@ class Session:
                     "turn the request into a GET. Point the URL at the endpoint itself."
                 )
 
-            current = fetch_service.check_url(
+            current = fetch_service.check_address(
                 str(response.url.join(location)), allow_private=self.spec.allow_private
             )
             if (urlparse(current).scheme, urlparse(current).netloc) != origin:
@@ -193,6 +198,28 @@ class Session:
                 origin = (urlparse(current).scheme, urlparse(current).netloc)
 
         raise McpError(f"{self.spec.name} redirected too many times.")
+
+    @property
+    def _deadline(self) -> int:
+        """One exchange, however slowly its answer arrives: the server's time
+        limit is per read, so a trickle of keep-alives never meets it."""
+        return 2 * self.spec.timeout + 10
+
+    async def _post_once(self, url: str, message: dict, headers: dict[str, str]) -> httpx.Response:
+        """One POST, its answer read as it comes and never past
+        `MAX_MESSAGE_BYTES`, under `_deadline`."""
+        async with (
+            asyncio.timeout(self._deadline),
+            self._client.stream("POST", url, json=message, headers=headers) as response,
+        ):
+            data, _cut = await fetch_service.read_capped(response, MAX_MESSAGE_BYTES)
+            kept = {
+                name: value for name, value in response.headers.items()
+                if name.lower() not in ("content-encoding", "content-length", "transfer-encoding")
+            }
+            return httpx.Response(
+                response.status_code, content=data, headers=kept, request=response.request
+            )
 
     def _read(self, response: httpx.Response, *, request_id: int) -> dict[str, Any]:
         if response.status_code >= 400:
@@ -273,7 +300,7 @@ class Session:
 @asynccontextmanager
 async def session_for(spec: McpSpec) -> AsyncIterator[Session]:
     """An initialised session, closed afterwards whatever happened."""
-    client = httpx.AsyncClient(timeout=spec.timeout, follow_redirects=False)
+    client = fetch_service.guarded_client(allow_private=spec.allow_private, timeout=spec.timeout)
     session = Session(spec, client)
     try:
         await session.open()
