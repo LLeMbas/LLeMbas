@@ -526,7 +526,6 @@ MESSAGES: dict[str, str] = {
     "Revoke this token?": "Révoquer ce jeton ?",
     "Role": "Rôle",
     "Scopes": "Portées",
-    "Signs them out everywhere. An administrator resetting a password usually means the account is compromised or the person has gone.": "Déconnecte la personne partout. Un administrateur qui réinitialise un mot de passe signifie généralement que le compte est compromis ou que la personne est partie.",
     "The API tokens this account made and the LLeMbas CLIs it signed in. Each acts as this account, with only its scopes. Revoking one deletes it and signs out whatever holds it at once.": "Les jetons d'API créés par ce compte et les LLeMbas CLI qu'il a connectées. Chacun agit en tant que ce compte, avec seulement ses portées. Révoquer l'un d'eux le supprime et déconnecte immédiatement ce qui le détient.",
     "This month": "Ce mois-ci",
     "Tokens": "Jetons",
@@ -795,7 +794,6 @@ MESSAGES: dict[str, str] = {
     "Delete your own data and begin again. None of this can be undone, and nothing here touches anybody else's data. Your account, password and settings stay as they are.": "Supprimez vos propres données et recommencez. Rien de tout cela ne peut être annulé, et rien ici ne touche aux données de qui que ce soit d'autre. Votre compte, votre mot de passe et vos paramètres restent tels quels.",
     "Dictation": "Dictée",
     "Every chat you own — archived, temporary and scheduled ones too — with its files, and your folders. A schedule that posts into a chat stops, since its chat is gone.": "Chaque conversation qui vous appartient — y compris archivées, temporaires et planifiées — avec ses fichiers, et vos dossiers. Une planification qui publie dans une conversation s'arrête, puisque sa conversation n'existe plus.",
-    "Every other session is signed out when the password changes. You stay signed in here.": "Toutes les autres sessions sont déconnectées quand le mot de passe change. Vous restez connecté ici.",
     "Expires": "Expire",
     "Follow the instance (%(group)s)": "Suivre l'instance (%(group)s)",
     "For a script or a program of your own: send one as Authorization: Bearer to /v1 on this instance, an OpenAI-compatible API over your models. The value is shown once, when it is made.": "Pour un script ou un programme à vous : envoyez-en un comme Authorization: Bearer à /v1 sur cette instance, une API compatible OpenAI devant vos modèles. La valeur n'est affichée qu'une fois, à sa création.",
@@ -1343,7 +1341,6 @@ MESSAGES.update(
         "Created %(email)s.": "%(email)s créé.",
         "That is the only administrator. Promote someone else first.": "C'est le seul administrateur. Promouvez d'abord quelqu'un d'autre.",
         "Saved %(email)s.": "%(email)s enregistré.",
-        "Password reset. Sessions revoked.": "Mot de passe réinitialisé. Sessions révoquées.",
         "You cannot delete your own account.": "Vous ne pouvez pas supprimer votre propre compte.",
         "That is the only administrator.": "C'est le seul administrateur.",
         "Deleted %(email)s.": "%(email)s supprimé.",
@@ -1416,7 +1413,6 @@ MESSAGES.update(
         "Your current password is not correct.": "Votre mot de passe actuel n'est pas correct.",
         "The new passwords do not match.": "Les nouveaux mots de passe ne correspondent pas.",
         "That is already your password.": "C'est déjà votre mot de passe.",
-        "Password changed. Any other sessions have been signed out.": "Mot de passe modifié. Toutes les autres sessions ont été déconnectées.",
         "You may not manage your own data groups.": "Vous n'avez pas le droit de gérer vos propres groupes de données.",
         "Data groups updated.": "Groupes de données mis à jour.",
         "Data group created.": "Groupe de données créé.",
@@ -3328,3 +3324,10 @@ MESSAGES['That skill no longer exists.'] = 'Cette compétence n’existe plus.'
 MESSAGES['That note no longer exists.'] = 'Cette note n’existe plus.'
 MESSAGES["This file's header names a field more than once (%(fields)s). The first is the one that is read."] = 'L’en-tête de ce fichier nomme un champ plusieurs fois (%(fields)s). C’est le premier qui est lu.'
 MESSAGES['This request is larger than %(size)s, the most this address takes.'] = 'Cette requête dépasse %(size)s, le maximum que cette adresse accepte.'
+MESSAGES['Changing your password signs out your other browser sessions; you stay signed in here. Apps and linked computers stay signed in unless you tick the box below.'] = 'Changer de mot de passe déconnecte vos autres sessions de navigateur ; vous restez connecté ici. Les applications et les ordinateurs liés restent connectés, sauf si vous cochez la case ci-dessous.'
+MESSAGES['Also sign out every app and linked computer'] = 'Déconnecter aussi toutes les applications et tous les ordinateurs liés'
+MESSAGES['Every API token is revoked, linked computers have to be linked again, and open terminals close.'] = 'Tous les jetons d’API sont révoqués, les ordinateurs liés doivent être liés à nouveau et les terminaux ouverts se ferment.'
+MESSAGES['Signs them out everywhere: every browser session, every app and linked computer (their API tokens are revoked), and open terminals close. An administrator resetting a password usually means the account is compromised or the person has gone.'] = 'Déconnecte la personne partout : chaque session de navigateur, chaque application et ordinateur lié (ses jetons d’API sont révoqués), et les terminaux ouverts se ferment. Un administrateur qui réinitialise un mot de passe signifie généralement que le compte est compromis ou que la personne est partie.'
+MESSAGES['Password reset. Every browser session, app and linked computer of this account is signed out, and its open terminals are closed.'] = 'Mot de passe réinitialisé. Chaque session de navigateur, application et ordinateur lié de ce compte est déconnecté, et ses terminaux ouverts sont fermés.'
+MESSAGES['Password changed. Your other browser sessions are signed out; apps and linked computers stay signed in.'] = 'Mot de passe modifié. Vos autres sessions de navigateur sont déconnectées ; les applications et les ordinateurs liés restent connectés.'
+MESSAGES['Password changed. Your other browser sessions, every app and every linked computer are signed out, and open terminals are closed.'] = 'Mot de passe modifié. Vos autres sessions de navigateur, toutes les applications et tous les ordinateurs liés sont déconnectés, et les terminaux ouverts sont fermés.'

@@ -526,7 +526,6 @@ MESSAGES: dict[str, str] = {
     "Revoke this token?": "¿Revocar este token?",
     "Role": "Rol",
     "Scopes": "Ámbitos",
-    "Signs them out everywhere. An administrator resetting a password usually means the account is compromised or the person has gone.": "Cierra su sesión en todas partes. Que un administrador restablezca una contraseña suele significar que la cuenta está comprometida o que la persona se ha ido.",
     "The API tokens this account made and the LLeMbas CLIs it signed in. Each acts as this account, with only its scopes. Revoking one deletes it and signs out whatever holds it at once.": "Los tokens de API que ha creado esta cuenta y las LLeMbas CLI en las que ha iniciado sesión. Cada uno actúa como esta cuenta, solo con sus ámbitos. Revocar uno lo elimina y cierra al instante la sesión de lo que lo tenga.",
     "This month": "Este mes",
     "Tokens": "Tokens",
@@ -795,7 +794,6 @@ MESSAGES: dict[str, str] = {
     "Delete your own data and begin again. None of this can be undone, and nothing here touches anybody else's data. Your account, password and settings stay as they are.": "Elimine sus propios datos y empiece de nuevo. Nada de esto se puede deshacer, y nada de aquí afecta a los datos de nadie más. Su cuenta, contraseña y ajustes se quedan como están.",
     "Dictation": "Dictado",
     "Every chat you own — archived, temporary and scheduled ones too — with its files, and your folders. A schedule that posts into a chat stops, since its chat is gone.": "Cada chat suyo (también los archivados, temporales y programados) con sus archivos, y sus carpetas. Una programación que publica en un chat se detiene, ya que su chat desaparece.",
-    "Every other session is signed out when the password changes. You stay signed in here.": "Todas las demás sesiones se cierran cuando cambia la contraseña. Usted sigue con la sesión iniciada aquí.",
     "Expires": "Caduca",
     "Follow the instance (%(group)s)": "Seguir a la instancia (%(group)s)",
     "For a script or a program of your own: send one as Authorization: Bearer to /v1 on this instance, an OpenAI-compatible API over your models. The value is shown once, when it is made.": "Para un script o un programa propio: envíelo como Authorization: Bearer a /v1 en esta instancia, una API compatible con OpenAI sobre sus modelos. El valor se muestra una sola vez, al crearlo.",
@@ -1343,7 +1341,6 @@ MESSAGES.update(
         "Created %(email)s.": "Creado: %(email)s.",
         "That is the only administrator. Promote someone else first.": "Es el único administrador. Promueva primero a otra persona.",
         "Saved %(email)s.": "Guardado: %(email)s.",
-        "Password reset. Sessions revoked.": "Contraseña restablecida. Sesiones revocadas.",
         "You cannot delete your own account.": "No puede eliminar su propia cuenta.",
         "That is the only administrator.": "Es el único administrador.",
         "Deleted %(email)s.": "Eliminado: %(email)s.",
@@ -1416,7 +1413,6 @@ MESSAGES.update(
         "Your current password is not correct.": "Su contraseña actual no es correcta.",
         "The new passwords do not match.": "Las contraseñas nuevas no coinciden.",
         "That is already your password.": "Esa ya es su contraseña.",
-        "Password changed. Any other sessions have been signed out.": "Contraseña cambiada. Se han cerrado las demás sesiones.",
         "You may not manage your own data groups.": "No tiene permiso para gestionar sus propios grupos de datos.",
         "Data groups updated.": "Grupos de datos actualizados.",
         "Data group created.": "Grupo de datos creado.",
@@ -3328,3 +3324,10 @@ MESSAGES['That skill no longer exists.'] = 'Esa habilidad ya no existe.'
 MESSAGES['That note no longer exists.'] = 'Esa nota ya no existe.'
 MESSAGES["This file's header names a field more than once (%(fields)s). The first is the one that is read."] = 'La cabecera de este archivo nombra un campo más de una vez (%(fields)s). Se lee el primero.'
 MESSAGES['This request is larger than %(size)s, the most this address takes.'] = 'Esta solicitud supera %(size)s, lo máximo que admite esta dirección.'
+MESSAGES['Changing your password signs out your other browser sessions; you stay signed in here. Apps and linked computers stay signed in unless you tick the box below.'] = 'Cambiar la contraseña cierra sus otras sesiones en el navegador; aquí sigue con la sesión iniciada. Las aplicaciones y los equipos vinculados siguen conectados, salvo que marque la casilla de abajo.'
+MESSAGES['Also sign out every app and linked computer'] = 'Cerrar también la sesión de todas las aplicaciones y equipos vinculados'
+MESSAGES['Every API token is revoked, linked computers have to be linked again, and open terminals close.'] = 'Se revocan todos los tokens de API, los equipos vinculados tendrán que vincularse de nuevo y los terminales abiertos se cierran.'
+MESSAGES['Signs them out everywhere: every browser session, every app and linked computer (their API tokens are revoked), and open terminals close. An administrator resetting a password usually means the account is compromised or the person has gone.'] = 'Cierra su sesión en todas partes: cada sesión del navegador, cada aplicación y equipo vinculado (se revocan sus tokens de API), y los terminales abiertos se cierran. Que un administrador restablezca una contraseña suele significar que la cuenta está comprometida o que la persona se ha ido.'
+MESSAGES['Password reset. Every browser session, app and linked computer of this account is signed out, and its open terminals are closed.'] = 'Contraseña restablecida. Se han cerrado todas las sesiones del navegador, aplicaciones y equipos vinculados de esta cuenta, y sus terminales abiertos.'
+MESSAGES['Password changed. Your other browser sessions are signed out; apps and linked computers stay signed in.'] = 'Contraseña cambiada. Sus otras sesiones del navegador se han cerrado; las aplicaciones y los equipos vinculados siguen conectados.'
+MESSAGES['Password changed. Your other browser sessions, every app and every linked computer are signed out, and open terminals are closed.'] = 'Contraseña cambiada. Se han cerrado sus otras sesiones del navegador, todas las aplicaciones y todos los equipos vinculados, y los terminales abiertos.'

@@ -221,7 +221,7 @@
            placeholder="{{ t('New password') }}" aria-label="{{ t('New password') }}">
     <button class="btn" type="submit">{{ t("Reset password") }}</button>
   </form>
-  <p class="field__hint">{{ t("Signs them out everywhere. An administrator resetting a password usually means the account is compromised or the person has gone.") }}</p>
+  <p class="field__hint">{{ t("Signs them out everywhere: every browser session, every app and linked computer (their API tokens are revoked), and open terminals close. An administrator resetting a password usually means the account is compromised or the person has gone.") }}</p>
 
   <form method="post" action="/admin/users/{{ target.id }}/delete"
         data-confirm="{{ t('Delete %(email)s? Their chats and folders go with them.', email=target.email) }}" class="u-mt-4">

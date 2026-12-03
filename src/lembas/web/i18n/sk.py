@@ -44,9 +44,6 @@ MESSAGES.update(
         "Current password": "Súčasné heslo",
         "Confirm new password": "Potvrdenie nového hesla",
         "Change password": "Zmeniť heslo",
-        "Every other session is signed out when the password changes. You stay signed in here.": (
-            "Pri zmene hesla sa odhlásia všetky ostatné prihlásenia. Tu zostanete prihlásení."
-        ),
         "Admin settings": "Nastavenia správy",
         "Your settings": "Vaše nastavenia",
         "Settings sections": "Časti nastavení",
@@ -857,10 +854,6 @@ MESSAGES.update(
         "Set per chat and switchable at any time. This is what each one means; the two lists below adjust them.": (
             "Nastavuje sa pre každú konverzáciu a dá sa kedykoľvek prepnúť. Toto je "
             "význam každého z nich; dva zoznamy nižšie ich upravujú."
-        ),
-        "Signs them out everywhere. An administrator resetting a password usually means the account is compromised or the person has gone.": (
-            "Odhlási ich všade. Keď správca obnovuje heslo, obyčajne to znamená, že je "
-            "účet napadnutý alebo že daný človek odišiel."
         ),
         "Turning this off signs them out everywhere at once, rather than waiting for a cookie to expire.": (
             "Vypnutím ich odhlásite všade naraz, namiesto čakania na vypršanie cookie."
@@ -1959,7 +1952,6 @@ MESSAGES.update(
         "Created %(email)s.": "Vytvorené: %(email)s.",
         "That is the only administrator. Promote someone else first.": "Toto je jediný správca. Najprv povýšte niekoho iného.",
         "Saved %(email)s.": "Uložené: %(email)s.",
-        "Password reset. Sessions revoked.": "Heslo obnovené. Prihlásenia zrušené.",
         "You cannot delete your own account.": "Vlastný účet zmazať nemôžete.",
         "That is the only administrator.": "Toto je jediný správca.",
         "Deleted %(email)s.": "Zmazané: %(email)s.",
@@ -2037,7 +2029,6 @@ MESSAGES.update(
         "Your current password is not correct.": "Vaše súčasné heslo nie je správne.",
         "The new passwords do not match.": "Nové heslá sa nezhodujú.",
         "That is already your password.": "Toto už je vaše heslo.",
-        "Password changed. Any other sessions have been signed out.": "Heslo zmenené. Všetky ostatné prihlásenia boli odhlásené.",
         "You may not manage your own data groups.": "Vlastné dátové oblasti spravovať nesmiete.",
         "Data groups updated.": "Dátové oblasti aktualizované.",
         "Data group created.": "Dátová oblasť vytvorená.",
@@ -3892,3 +3883,10 @@ MESSAGES['That skill no longer exists.'] = 'Táto schopnosť už neexistuje.'
 MESSAGES['That note no longer exists.'] = 'Táto poznámka už neexistuje.'
 MESSAGES["This file's header names a field more than once (%(fields)s). The first is the one that is read."] = 'Hlavička tohto súboru uvádza niektoré pole viackrát (%(fields)s). Číta sa to prvé.'
 MESSAGES['This request is larger than %(size)s, the most this address takes.'] = 'Táto požiadavka je väčšia než %(size)s, čo je najviac, čo táto adresa prijme.'
+MESSAGES['Changing your password signs out your other browser sessions; you stay signed in here. Apps and linked computers stay signed in unless you tick the box below.'] = 'Zmena hesla odhlási vaše ostatné prihlásenia v prehliadačoch; tu zostanete prihlásení. Aplikácie a prepojené počítače zostanú prihlásené, ak nezaškrtnete políčko nižšie.'
+MESSAGES['Also sign out every app and linked computer'] = 'Odhlásiť aj všetky aplikácie a prepojené počítače'
+MESSAGES['Every API token is revoked, linked computers have to be linked again, and open terminals close.'] = 'Všetky API tokeny sa zrušia, prepojené počítače bude treba prepojiť znova a otvorené terminály sa zatvoria.'
+MESSAGES['Signs them out everywhere: every browser session, every app and linked computer (their API tokens are revoked), and open terminals close. An administrator resetting a password usually means the account is compromised or the person has gone.'] = 'Odhlási ho všade: zo všetkých prehliadačov, aplikácií a prepojených počítačov (jeho API tokeny sa zrušia) a otvorené terminály sa zatvoria. Keď správca obnovuje heslo, obyčajne to znamená, že je účet napadnutý alebo že daný človek odišiel.'
+MESSAGES['Password reset. Every browser session, app and linked computer of this account is signed out, and its open terminals are closed.'] = 'Heslo obnovené. Tento účet je odhlásený zo všetkých prehliadačov, aplikácií a prepojených počítačov a jeho otvorené terminály sú zatvorené.'
+MESSAGES['Password changed. Your other browser sessions are signed out; apps and linked computers stay signed in.'] = 'Heslo zmenené. Vaše ostatné prihlásenia v prehliadačoch sú odhlásené; aplikácie a prepojené počítače zostávajú prihlásené.'
+MESSAGES['Password changed. Your other browser sessions, every app and every linked computer are signed out, and open terminals are closed.'] = 'Heslo zmenené. Vaše ostatné prihlásenia v prehliadačoch, všetky aplikácie a všetky prepojené počítače sú odhlásené a otvorené terminály zatvorené.'

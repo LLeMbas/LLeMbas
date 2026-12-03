@@ -1011,7 +1011,7 @@ lembas service install</code></pre></li>
           <section class="tabs__panel" data-tab="tab-security">
             <div class="card">
               <h2 class="card__title">{{ t("Change password") }}</h2>
-              <p class="card__lede">{{ t("Every other session is signed out when the password changes. You stay signed in here.") }}</p>
+              <p class="card__lede">{{ t("Changing your password signs out your other browser sessions; you stay signed in here. Apps and linked computers stay signed in unless you tick the box below.") }}</p>
               <form method="post" action="/api/preferences/password" class="stack-form">
                 <div class="grid grid--2">
                   <div class="field">
@@ -1035,6 +1035,14 @@ lembas service install</code></pre></li>
                            name="confirm_password" required minlength="8"
                            autocomplete="new-password">
                   </div>
+                </div>
+                <div class="field">
+                  <label class="checkbox">
+                    <input type="checkbox" name="sign_out_apps" value="1"
+                           data-testid="password-sign-out-apps">
+                    <span>{{ t("Also sign out every app and linked computer") }}</span>
+                  </label>
+                  <p class="field__hint">{{ t("Every API token is revoked, linked computers have to be linked again, and open terminals close.") }}</p>
                 </div>
                 <button class="btn btn--primary" type="submit">{{ t("Change password") }}</button>
               </form>

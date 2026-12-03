@@ -24,11 +24,11 @@ from lembas.db.models import (
 )
 from lembas.security import permissions
 from lembas.security.passwords import hash_password, validate_password
-from lembas.security.sessions import revoke_all_for_user
+from lembas.security.sessions import cut_off, revoke_all_for_user, sign_out_everywhere
 from lembas.services import chat as chat_service
 from lembas.services import settings_store
 from lembas.services import usage as usage_service
-from lembas.web.i18n import t
+from lembas.web.i18n import N_, t
 from lembas.web.templating import render
 
 log = logging.getLogger(__name__)
@@ -239,12 +239,18 @@ async def update_user(
 
     db.commit()
     if not active:
-        await _cut_off(target.id)
+        await cut_off(target.id)
     log.info("%s updated account %s (role=%s active=%s)", user.email, target.email, role, active)
     return RedirectResponse(
         f"/admin/users/{target.id}?saved={quote(t('Saved %(email)s.', email=target.email))}",
         status_code=303,
     )
+
+
+RESET_DONE = N_(
+    "Password reset. Every browser session, app and linked computer of this account "
+    "is signed out, and its open terminals are closed."
+)
 
 
 @router.post("/users/{user_id}/password")
@@ -259,30 +265,17 @@ async def reset_password(
 
     target.password_hash = hash_password(password)
     db.commit()
-    # Everywhere that account was signed in is now signed out. An admin reset
-    # usually means the account is compromised or the person is gone.
-    revoke_all_for_user(db, target)
-    log.info("%s reset the password for %s", user.email, target.email)
+    # Everywhere that account was signed in is now signed out -- browsers,
+    # apps, linked computers, open terminals. An admin reset usually means the
+    # account is compromised or the person is gone, and whoever has the old
+    # password may have made a token with it.
+    tokens = await sign_out_everywhere(db, target)
+    log.info("%s reset the password for %s (%d tokens revoked)", user.email, target.email,
+             tokens)
     return RedirectResponse(
-        f"/admin/users/{target.id}?saved={quote(t('Password reset. Sessions revoked.'))}",
+        f"/admin/users/{target.id}?saved={quote(t(RESET_DONE))}",
         status_code=303,
     )
-
-
-async def _cut_off(user_id: str) -> None:
-    """End an account's live device links and shells at once. Signing the
-    browser out is not enough: a linked LLeMbas CLI and an open terminal are
-    sockets of their own, and they would otherwise run until they idled out."""
-    import contextlib
-
-    from lembas.services import device_link
-    from lembas.services.agent import terminal as terminal_service
-
-    for link in device_link.linked_for(user_id):
-        device_link.unregister(link)
-        with contextlib.suppress(Exception):
-            await link.close(device_link.CLOSE_REFUSED, "account closed")
-    await terminal_service.close_for_owner(user_id)
 
 
 @router.post("/users/{user_id}/delete")
@@ -319,7 +312,7 @@ async def delete_user(db: Db, user: AdminUser, user_id: str) -> Response:
     target_id = target.id
     db.delete(target)
     db.commit()
-    await _cut_off(target_id)
+    await cut_off(target_id)
     log.info("%s deleted account %s", user.email, email)
     return RedirectResponse(
         f"/admin/users?saved={quote(t('Deleted %(email)s.', email=email))}", status_code=303

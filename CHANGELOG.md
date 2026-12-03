@@ -67,6 +67,14 @@ at <https://llembas.eu/changelog.html>.
   time limit for all of it -- a server sending a byte now and then no longer
   holds it open. A custom tool redirected to another site no longer takes
   along any header whose name says it carries a key, a token or a cookie.
+- **An administrator's password reset signs the account out everywhere** --
+  its browsers, its apps and its linked computers, whose tokens are revoked,
+  and its open terminals. It used to end only the browser sessions, so a token
+  made with a stolen password outlived the reset.
+- **Changing your own password says what it signs out.** Your other browsers
+  are signed out, as before; apps and linked computers stay signed in, unless
+  you tick "Also sign out every app and linked computer", which signs out all
+  of them too. In all nine languages.
 
 ### Fixed
 

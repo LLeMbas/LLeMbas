@@ -93,7 +93,41 @@ def revoke_session(db: DBSession, token: str | None) -> None:
 
 
 def revoke_all_for_user(db: DBSession, user: User) -> None:
-    """Sign a user out everywhere. Used when deactivating or changing a password."""
+    """End every browser session of a user. Used when deactivating or changing
+    a password. Apps and linked computers hold API tokens, which this leaves
+    alone: `sign_out_everywhere` ends those too."""
     for row in db.scalars(select(SessionRow).where(SessionRow.user_id == user.id)):
         db.delete(row)
     db.commit()
+
+
+async def cut_off(user_id: str) -> None:
+    """End an account's live device links and shells at once. Revoking is not
+    enough: a linked LLeMbas CLI and an open terminal are sockets of their
+    own, and they would otherwise run until they idled out."""
+    import contextlib
+
+    from lembas.services import device_link
+    from lembas.services.agent import terminal as terminal_service
+
+    for link in device_link.linked_for(user_id):
+        device_link.unregister(link)
+        with contextlib.suppress(Exception):
+            await link.close(device_link.CLOSE_REFUSED, "account closed")
+    await terminal_service.close_for_owner(user_id)
+
+
+async def sign_out_everywhere(db: DBSession, user: User) -> int:
+    """Every browser session, every API token -- the apps', and each linked
+    computer's -- and the sockets they hold open. What an administrator's
+    password reset does, and a person's own change when they ask. Returns
+    how many tokens were revoked."""
+    from lembas.db.models import ApiToken
+    from lembas.security import api_tokens
+
+    revoke_all_for_user(db, user)
+    tokens = list(db.scalars(select(ApiToken).where(ApiToken.user_id == user.id)))
+    for token in tokens:
+        api_tokens.revoke(db, token)
+    await cut_off(user.id)
+    return len(tokens)

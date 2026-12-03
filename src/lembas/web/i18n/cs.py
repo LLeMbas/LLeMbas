@@ -526,7 +526,6 @@ MESSAGES: dict[str, str] = {
     "Revoke this token?": "Zrušit tento token?",
     "Role": "Role",
     "Scopes": "Rozsahy",
-    "Signs them out everywhere. An administrator resetting a password usually means the account is compromised or the person has gone.": "Odhlásí je všude. Když správce obnovuje heslo, obvykle to znamená, že je účet napadený nebo že daný člověk odešel.",
     "The API tokens this account made and the LLeMbas CLIs it signed in. Each acts as this account, with only its scopes. Revoking one deletes it and signs out whatever holds it at once.": "API tokeny, které tento účet vytvořil, a LLeMbas CLI, které přihlásil. Každý jedná za tento účet, jen v rozsahu svých oprávnění. Zrušení ho smaže a okamžitě odhlásí všechno, co ho drží.",
     "This month": "Tento měsíc",
     "Tokens": "Tokeny",
@@ -795,7 +794,6 @@ MESSAGES: dict[str, str] = {
     "Delete your own data and begin again. None of this can be undone, and nothing here touches anybody else's data. Your account, password and settings stay as they are.": "Smažte svá data a začněte znovu. Nic z toho nejde vrátit a nic tady nezasáhne data nikoho jiného. Účet, heslo a nastavení zůstanou, jak jsou.",
     "Dictation": "Diktování",
     "Every chat you own — archived, temporary and scheduled ones too — with its files, and your folders. A schedule that posts into a chat stops, since its chat is gone.": "Každá vaše konverzace — i archivované, dočasné a plánované — s jejími soubory, a vaše složky. Plán, který píše do konverzace, se zastaví, protože jeho konverzace zmizí.",
-    "Every other session is signed out when the password changes. You stay signed in here.": "Při změně hesla se odhlásí všechna ostatní přihlášení. Tady zůstanete přihlášeni.",
     "Expires": "Platnost",
     "Follow the instance (%(group)s)": "Podle instance (%(group)s)",
     "For a script or a program of your own: send one as Authorization: Bearer to /v1 on this instance, an OpenAI-compatible API over your models. The value is shown once, when it is made.": "Pro skript nebo vlastní program: posílejte ho jako Authorization: Bearer na /v1 této instance, API kompatibilní s OpenAI nad vašimi modely. Hodnota se ukáže jednou, při vytvoření.",
@@ -1343,7 +1341,6 @@ MESSAGES.update(
         "Created %(email)s.": "Vytvořeno: %(email)s.",
         "That is the only administrator. Promote someone else first.": "Toto je jediný správce. Nejdřív povyšte někoho jiného.",
         "Saved %(email)s.": "Uloženo: %(email)s.",
-        "Password reset. Sessions revoked.": "Heslo obnoveno. Přihlášení zrušena.",
         "You cannot delete your own account.": "Vlastní účet smazat nemůžete.",
         "That is the only administrator.": "Toto je jediný správce.",
         "Deleted %(email)s.": "Smazáno: %(email)s.",
@@ -1416,7 +1413,6 @@ MESSAGES.update(
         "Your current password is not correct.": "Vaše současné heslo není správné.",
         "The new passwords do not match.": "Nová hesla se neshodují.",
         "That is already your password.": "Tohle už je vaše heslo.",
-        "Password changed. Any other sessions have been signed out.": "Heslo změněno. Všechna ostatní přihlášení byla odhlášena.",
         "You may not manage your own data groups.": "Vlastní datové skupiny spravovat nesmíte.",
         "Data groups updated.": "Datové skupiny aktualizovány.",
         "Data group created.": "Datová skupina vytvořena.",
@@ -3328,3 +3324,10 @@ MESSAGES['That skill no longer exists.'] = 'Tato dovednost už neexistuje.'
 MESSAGES['That note no longer exists.'] = 'Tato poznámka už neexistuje.'
 MESSAGES["This file's header names a field more than once (%(fields)s). The first is the one that is read."] = 'Hlavička tohoto souboru jmenuje některé pole vícekrát (%(fields)s). Čte se to první.'
 MESSAGES['This request is larger than %(size)s, the most this address takes.'] = 'Tento požadavek je větší než %(size)s, což je nejvíc, co tato adresa přijme.'
+MESSAGES['Changing your password signs out your other browser sessions; you stay signed in here. Apps and linked computers stay signed in unless you tick the box below.'] = 'Změna hesla odhlásí vaše ostatní přihlášení v prohlížečích; tady zůstanete přihlášeni. Aplikace a propojené počítače zůstanou přihlášené, pokud nezaškrtnete políčko níže.'
+MESSAGES['Also sign out every app and linked computer'] = 'Odhlásit také všechny aplikace a propojené počítače'
+MESSAGES['Every API token is revoked, linked computers have to be linked again, and open terminals close.'] = 'Všechny API tokeny se zruší, propojené počítače bude nutné propojit znovu a otevřené terminály se zavřou.'
+MESSAGES['Signs them out everywhere: every browser session, every app and linked computer (their API tokens are revoked), and open terminals close. An administrator resetting a password usually means the account is compromised or the person has gone.'] = 'Odhlásí ho všude: ze všech prohlížečů, aplikací a propojených počítačů (jeho API tokeny se zruší) a otevřené terminály se zavřou. Když správce obnovuje heslo, obvykle to znamená, že je účet napadený nebo že dotyčný odešel.'
+MESSAGES['Password reset. Every browser session, app and linked computer of this account is signed out, and its open terminals are closed.'] = 'Heslo obnoveno. Tento účet je odhlášen ze všech prohlížečů, aplikací a propojených počítačů a jeho otevřené terminály jsou zavřené.'
+MESSAGES['Password changed. Your other browser sessions are signed out; apps and linked computers stay signed in.'] = 'Heslo změněno. Vaše ostatní přihlášení v prohlížečích jsou odhlášena; aplikace a propojené počítače zůstávají přihlášené.'
+MESSAGES['Password changed. Your other browser sessions, every app and every linked computer are signed out, and open terminals are closed.'] = 'Heslo změněno. Vaše ostatní přihlášení v prohlížečích, všechny aplikace a všechny propojené počítače jsou odhlášeny a otevřené terminály zavřené.'

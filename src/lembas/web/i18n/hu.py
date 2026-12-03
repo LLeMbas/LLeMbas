@@ -526,7 +526,6 @@ MESSAGES: dict[str, str] = {
     "Revoke this token?": "Visszavonja ezt a tokent?",
     "Role": "Szerepkör",
     "Scopes": "Hatókörök",
-    "Signs them out everywhere. An administrator resetting a password usually means the account is compromised or the person has gone.": "Mindenhol kijelentkezteti. Ha egy rendszergazda visszaállít egy jelszót, az általában azt jelenti, hogy a fiók kompromittálódott, vagy a személy távozott.",
     "The API tokens this account made and the LLeMbas CLIs it signed in. Each acts as this account, with only its scopes. Revoking one deletes it and signs out whatever holds it at once.": "A fiók által létrehozott API-tokenek és az általa bejelentkeztetett LLeMbas CLI-k. Mindegyik ennek a fióknak a nevében jár el, csak a saját hatóköreivel. Visszavonáskor törlődik, és azonnal kijelentkeztet mindent, ami használja.",
     "This month": "Ebben a hónapban",
     "Tokens": "Tokenek",
@@ -795,7 +794,6 @@ MESSAGES: dict[str, str] = {
     "Delete your own data and begin again. None of this can be undone, and nothing here touches anybody else's data. Your account, password and settings stay as they are.": "Ön a saját adatait törli, és újrakezdi. Ez semmilyen módon nem vonható vissza, és semmi sem érinti itt mások adatait. Fiókja, jelszava és beállításai változatlanok maradnak.",
     "Dictation": "Diktálás",
     "Every chat you own — archived, temporary and scheduled ones too — with its files, and your folders. A schedule that posts into a chat stops, since its chat is gone.": "Minden csevegése – az archivált, ideiglenes és ütemezett csevegéseket is beleértve – a fájljaival együtt, valamint a mappái. A csevegésbe író ütemezés leáll, mivel a csevegése megszűnik.",
-    "Every other session is signed out when the password changes. You stay signed in here.": "Jelszómódosításkor minden más munkamenet kijelentkezik. Ön itt bejelentkezve marad.",
     "Expires": "Lejárat",
     "Follow the instance (%(group)s)": "A példány követése (%(group)s)",
     "For a script or a program of your own: send one as Authorization: Bearer to /v1 on this instance, an OpenAI-compatible API over your models. The value is shown once, when it is made.": "Saját szkripthez vagy programhoz: küldje el Authorization: Bearer fejlécként ennek a példánynak a /v1 címére, amely az Ön modelljeihez nyújt OpenAI-kompatibilis API-t. Az értéket egyszer, létrehozáskor mutatjuk meg.",
@@ -1343,7 +1341,6 @@ MESSAGES.update(
         "Created %(email)s.": "Létrehozva: %(email)s.",
         "That is the only administrator. Promote someone else first.": "Ez az egyetlen rendszergazda. Előbb léptessen elő valaki mást.",
         "Saved %(email)s.": "Mentve: %(email)s.",
-        "Password reset. Sessions revoked.": "Jelszó visszaállítva. Munkamenetek visszavonva.",
         "You cannot delete your own account.": "A saját fiókját nem törölheti.",
         "That is the only administrator.": "Ez az egyetlen rendszergazda.",
         "Deleted %(email)s.": "Törölve: %(email)s.",
@@ -1416,7 +1413,6 @@ MESSAGES.update(
         "Your current password is not correct.": "A jelenlegi jelszava nem helyes.",
         "The new passwords do not match.": "Az új jelszavak nem egyeznek.",
         "That is already your password.": "Ez már az Ön jelszava.",
-        "Password changed. Any other sessions have been signed out.": "Jelszó módosítva. Minden más munkamenet ki lett jelentkeztetve.",
         "You may not manage your own data groups.": "Ön nem kezelheti a saját adatcsoportjait.",
         "Data groups updated.": "Adatcsoportok frissítve.",
         "Data group created.": "Adatcsoport létrehozva.",
@@ -3328,3 +3324,10 @@ MESSAGES['That skill no longer exists.'] = 'Ez a készség már nem létezik.'
 MESSAGES['That note no longer exists.'] = 'Ez a jegyzet már nem létezik.'
 MESSAGES["This file's header names a field more than once (%(fields)s). The first is the one that is read."] = 'A fájl fejléce egy mezőt többször is megnevez (%(fields)s). Az elsőt olvassuk.'
 MESSAGES['This request is larger than %(size)s, the most this address takes.'] = 'Ez a kérés nagyobb, mint %(size)s, ennél többet ez a cím nem fogad.'
+MESSAGES['Changing your password signs out your other browser sessions; you stay signed in here. Apps and linked computers stay signed in unless you tick the box below.'] = 'A jelszó módosítása kijelentkezteti a többi böngészős munkamenetét; itt bejelentkezve marad. Az alkalmazások és az összekapcsolt számítógépek bejelentkezve maradnak, hacsak be nem jelöli az alábbi négyzetet.'
+MESSAGES['Also sign out every app and linked computer'] = 'Minden alkalmazás és összekapcsolt számítógép kijelentkeztetése is'
+MESSAGES['Every API token is revoked, linked computers have to be linked again, and open terminals close.'] = 'Minden API-token visszavonásra kerül, az összekapcsolt számítógépeket újra össze kell kapcsolni, a nyitott terminálok pedig bezárulnak.'
+MESSAGES['Signs them out everywhere: every browser session, every app and linked computer (their API tokens are revoked), and open terminals close. An administrator resetting a password usually means the account is compromised or the person has gone.'] = 'Mindenhol kijelentkezteti: minden böngészős munkamenetből, alkalmazásból és összekapcsolt számítógépről (az API-tokenjei visszavonásra kerülnek), a nyitott terminálok pedig bezárulnak. Ha egy rendszergazda jelszót állít vissza, az általában azt jelenti, hogy a fiók veszélybe került, vagy az illető távozott.'
+MESSAGES['Password reset. Every browser session, app and linked computer of this account is signed out, and its open terminals are closed.'] = 'Jelszó visszaállítva. A fiók minden böngészős munkamenete, alkalmazása és összekapcsolt számítógépe ki van jelentkeztetve, a nyitott terminálok bezárultak.'
+MESSAGES['Password changed. Your other browser sessions are signed out; apps and linked computers stay signed in.'] = 'Jelszó módosítva. A többi böngészős munkamenete ki lett jelentkeztetve; az alkalmazások és az összekapcsolt számítógépek bejelentkezve maradnak.'
+MESSAGES['Password changed. Your other browser sessions, every app and every linked computer are signed out, and open terminals are closed.'] = 'Jelszó módosítva. A többi böngészős munkamenete, minden alkalmazás és minden összekapcsolt számítógép ki lett jelentkeztetve, a nyitott terminálok bezárultak.'

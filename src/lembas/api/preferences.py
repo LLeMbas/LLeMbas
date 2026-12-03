@@ -13,7 +13,12 @@ from lembas.api.deps import Db, RequiredUser
 from lembas.config import settings
 from lembas.security import hardening
 from lembas.security.passwords import hash_password, validate_password, verify_password
-from lembas.security.sessions import COOKIE_NAME, create_session, revoke_all_for_user
+from lembas.security.sessions import (
+    COOKIE_NAME,
+    create_session,
+    revoke_all_for_user,
+    sign_out_everywhere,
+)
 from lembas.services.schedule import clock
 from lembas.web import i18n
 
@@ -451,6 +456,16 @@ async def set_audio(
     )
 
 
+CHANGED = i18n.N_(
+    "Password changed. Your other browser sessions are signed out; "
+    "apps and linked computers stay signed in."
+)
+CHANGED_ALL = i18n.N_(
+    "Password changed. Your other browser sessions, every app and every linked "
+    "computer are signed out, and open terminals are closed."
+)
+
+
 @router.post("/password")
 async def change_password(
     request: Request,
@@ -459,12 +474,15 @@ async def change_password(
     current_password: str = Form(...),
     new_password: str = Form(...),
     confirm_password: str = Form(...),
+    sign_out_apps: bool = Form(False),
 ) -> Response:
     """Change your own password.
 
-    Every other session is revoked on success. If the reason for changing a
-    password is that someone else knows it, leaving their session alive would
-    defeat the point.
+    Every other browser session is revoked on success. If the reason for
+    changing a password is that someone else knows it, leaving their session
+    alive would defeat the point. Apps and linked computers hold tokens of
+    their own, which a password change does not touch unless the person asks
+    (`sign_out_apps`): then every token goes, and the sockets they hold.
     """
 
     def back(message: str, ok: bool = False) -> Response:
@@ -489,21 +507,23 @@ async def change_password(
     user.password_hash = hash_password(new_password)
     db.commit()
 
-    revoke_all_for_user(db, user)
+    if sign_out_apps:
+        await sign_out_everywhere(db, user)
+    else:
+        revoke_all_for_user(db, user)
     token = create_session(
         db,
         user,
         user_agent=request.headers.get("user-agent", ""),
         ip_address=request.client.host if request.client else "",
     )
-    log.info("password changed for %s; other sessions revoked", user.email)
+    log.info("password changed for %s; other sessions revoked%s", user.email,
+             ", and every app and linked computer" if sign_out_apps else "")
 
     # revoke_all_for_user killed this session too, so hand back a fresh cookie
     # -- otherwise changing your password would sign you out of the tab you are
     # standing in.
-    response = back(
-        i18n.t("Password changed. Any other sessions have been signed out."), ok=True
-    )
+    response = back(i18n.t(CHANGED_ALL if sign_out_apps else CHANGED), ok=True)
     response.set_cookie(
         COOKIE_NAME,
         token,

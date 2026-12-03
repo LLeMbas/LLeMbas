@@ -526,7 +526,6 @@ MESSAGES: dict[str, str] = {
     "Revoke this token?": "Revocare questo token?",
     "Role": "Ruolo",
     "Scopes": "Ambiti",
-    "Signs them out everywhere. An administrator resetting a password usually means the account is compromised or the person has gone.": "Disconnette la persona ovunque. Un amministratore che reimposta una password di solito significa che l'account è compromesso o che la persona se n'è andata.",
     "The API tokens this account made and the LLeMbas CLIs it signed in. Each acts as this account, with only its scopes. Revoking one deletes it and signs out whatever holds it at once.": "I token API creati da questo account e le LLeMbas CLI con cui ha effettuato l'accesso. Ognuno agisce come questo account, con i soli suoi ambiti. Revocarne uno lo elimina e disconnette subito ciò che lo detiene.",
     "This month": "Questo mese",
     "Tokens": "Token",
@@ -795,7 +794,6 @@ MESSAGES: dict[str, str] = {
     "Delete your own data and begin again. None of this can be undone, and nothing here touches anybody else's data. Your account, password and settings stay as they are.": "Elimina i tuoi dati e ricomincia. Niente di tutto questo può essere annullato, e niente qui tocca i dati di altri. Il tuo account, la password e le impostazioni restano come sono.",
     "Dictation": "Dettatura",
     "Every chat you own — archived, temporary and scheduled ones too — with its files, and your folders. A schedule that posts into a chat stops, since its chat is gone.": "Ogni chat di tua proprietà — comprese quelle archiviate, temporanee e pianificate — con i suoi file, e le tue cartelle. Una pianificazione che pubblica in una chat si ferma, perché la sua chat non c'è più.",
-    "Every other session is signed out when the password changes. You stay signed in here.": "Quando la password cambia, tutte le altre sessioni vengono disconnesse. Qui resti connesso.",
     "Expires": "Scade",
     "Follow the instance (%(group)s)": "Segui l'istanza (%(group)s)",
     "For a script or a program of your own: send one as Authorization: Bearer to /v1 on this instance, an OpenAI-compatible API over your models. The value is shown once, when it is made.": "Per uno script o un programma tuo: invialo come Authorization: Bearer a /v1 su questa istanza, un'API compatibile con OpenAI sopra i tuoi modelli. Il valore viene mostrato una sola volta, quando viene creato.",
@@ -1343,7 +1341,6 @@ MESSAGES.update(
         "Created %(email)s.": "Creato: %(email)s.",
         "That is the only administrator. Promote someone else first.": "È l'unico amministratore. Promuovi prima qualcun altro.",
         "Saved %(email)s.": "Salvato: %(email)s.",
-        "Password reset. Sessions revoked.": "Password reimpostata. Sessioni revocate.",
         "You cannot delete your own account.": "Non puoi eliminare il tuo account.",
         "That is the only administrator.": "È l'unico amministratore.",
         "Deleted %(email)s.": "Eliminato: %(email)s.",
@@ -1416,7 +1413,6 @@ MESSAGES.update(
         "Your current password is not correct.": "La password attuale non è corretta.",
         "The new passwords do not match.": "Le nuove password non corrispondono.",
         "That is already your password.": "È già la tua password.",
-        "Password changed. Any other sessions have been signed out.": "Password cambiata. Tutte le altre sessioni sono state disconnesse.",
         "You may not manage your own data groups.": "Non hai il permesso di gestire i tuoi gruppi di dati.",
         "Data groups updated.": "Gruppi di dati aggiornati.",
         "Data group created.": "Gruppo di dati creato.",
@@ -3328,3 +3324,10 @@ MESSAGES['That skill no longer exists.'] = 'Quell’abilità non esiste più.'
 MESSAGES['That note no longer exists.'] = 'Quella nota non esiste più.'
 MESSAGES["This file's header names a field more than once (%(fields)s). The first is the one that is read."] = 'L’intestazione di questo file nomina un campo più di una volta (%(fields)s). Viene letto il primo.'
 MESSAGES['This request is larger than %(size)s, the most this address takes.'] = 'Questa richiesta supera %(size)s, il massimo che questo indirizzo accetta.'
+MESSAGES['Changing your password signs out your other browser sessions; you stay signed in here. Apps and linked computers stay signed in unless you tick the box below.'] = 'Cambiare la password disconnette le altre sessioni del browser; qui resti connesso. App e computer collegati restano connessi, a meno che tu non spunti la casella qui sotto.'
+MESSAGES['Also sign out every app and linked computer'] = 'Disconnetti anche tutte le app e i computer collegati'
+MESSAGES['Every API token is revoked, linked computers have to be linked again, and open terminals close.'] = 'Tutti i token API vengono revocati, i computer collegati vanno ricollegati e i terminali aperti si chiudono.'
+MESSAGES['Signs them out everywhere: every browser session, every app and linked computer (their API tokens are revoked), and open terminals close. An administrator resetting a password usually means the account is compromised or the person has gone.'] = 'Disconnette la persona ovunque: ogni sessione del browser, ogni app e computer collegato (i suoi token API vengono revocati), e i terminali aperti si chiudono. Un amministratore che reimposta una password di solito significa che l’account è compromesso o che la persona se n’è andata.'
+MESSAGES['Password reset. Every browser session, app and linked computer of this account is signed out, and its open terminals are closed.'] = 'Password reimpostata. Ogni sessione del browser, app e computer collegato di questo account è disconnesso e i suoi terminali aperti sono chiusi.'
+MESSAGES['Password changed. Your other browser sessions are signed out; apps and linked computers stay signed in.'] = 'Password cambiata. Le altre sessioni del browser sono disconnesse; app e computer collegati restano connessi.'
+MESSAGES['Password changed. Your other browser sessions, every app and every linked computer are signed out, and open terminals are closed.'] = 'Password cambiata. Le altre sessioni del browser, tutte le app e tutti i computer collegati sono disconnessi e i terminali aperti sono chiusi.'
