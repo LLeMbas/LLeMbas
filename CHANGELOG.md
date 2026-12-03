@@ -5,6 +5,11 @@ at <https://llembas.eu/changelog.html>.
 
 ## Unreleased
 
+## 2.0.0-beta.25 — 2026-12-03
+
+Harness spec **3.15.0** (pinned from LLeMbas CLI 2.0.0-beta.21). Goes out with Desktop 1.0.0-beta.19
+and Android 1.0.0-beta.17.
+
 ### Security
 
 - **A sign-in posted from another site is refused.** The check that turns
