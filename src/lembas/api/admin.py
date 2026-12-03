@@ -583,10 +583,10 @@ async def _refresh_comfyui(db: DBSession, connection: Connection) -> tuple[str, 
     try:
         checkpoints, samplers, schedulers = await comfy.discover(config)
     except LLMError as exc:
-        connection.last_error = exc.message
+        connection.last_error = exc.for_admins()
         connection.last_checked_at = now
         connection.health_json = {
-            **(connection.health_json or {}), "status": "down", "error": exc.message,
+            **(connection.health_json or {}), "status": "down", "error": exc.for_admins(),
             "checked_at": now.isoformat(),
         }
         db.commit()
@@ -631,10 +631,10 @@ async def _refresh_models(db: DBSession, connection: Connection) -> tuple[int, s
     try:
         discovered = await list_models(endpoint)
     except LLMError as exc:
-        connection.last_error = exc.message
+        connection.last_error = exc.for_admins()
         connection.last_checked_at = datetime.now(UTC)
         db.commit()
-        return 0, exc.message
+        return 0, exc.for_admins()
 
     existing = {model.model_id: model for model in connection.models}
     seen: set[str] = set()

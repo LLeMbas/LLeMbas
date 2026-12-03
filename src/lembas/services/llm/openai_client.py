@@ -57,6 +57,39 @@ class LLMError(Exception):
         self.not_sent = False
         # A subscription's quota is used up (`http_error`): not a rate limit.
         self.quota_exhausted = False
+        # The connection's address, its userinfo masked, for an administrator's
+        # eyes only (`for_admins`): the message itself names the connection,
+        # because it is shown to whoever was using it.
+        self.address = ""
+
+    def for_admins(self) -> str:
+        """The message with the connection's address, for an administrator's page."""
+        return f"{self.message} ({self.address})" if self.address else self.message
+
+
+def masked_address(url: str) -> str:
+    """A connection's address fit to show an administrator: no user name or
+    password, and no query, which is where some providers want the key."""
+    from urllib.parse import urlsplit, urlunsplit
+
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return ""
+    host = parts.hostname or ""
+    if ":" in host:
+        host = f"[{host}]"
+    if parts.port:
+        host = f"{host}:{parts.port}"
+    if parts.username or parts.password:
+        host = f"***@{host}"
+    return urlunsplit((parts.scheme, host, parts.path, "", ""))
+
+
+def connection_label(endpoint) -> str:
+    """What a person is told the failing connection is called: its name, never
+    its address -- the address can be an internal host, or carry a key."""
+    return endpoint.name or "the connection"
 
 
 def retry_after_of(response: httpx.Response | None) -> float | None:
@@ -306,34 +339,36 @@ def require_openai(endpoint: Endpoint, what: str) -> None:
     """
     if endpoint.is_anthropic:
         raise LLMError(
-            f"{endpoint.name or endpoint.base_url} is an Anthropic connection, and "
+            f"{connection_label(endpoint)} is an Anthropic connection, and "
             f"Anthropic's API has no {what}. Choose a model on an OpenAI-compatible "
             "connection for it."
         )
 
 
 def wrap_transport_error(exc: httpx.RequestError, endpoint: Endpoint) -> LLMError:
+    who = connection_label(endpoint)
     if isinstance(exc, httpx.DecodingError):
         # The endpoint was reached and answered; what it sent could not be
         # read (a compressed body that does not decompress, say). Saying
         # "could not reach" sends somebody to check a network that is fine --
         # and the request may well have been carried out, so this is not
         # marked as safe to repeat.
-        return LLMError(
-            f"{endpoint.base_url} answered, but its answer could not be read: {exc}"
-        )
+        error = LLMError(f"{who[:1].upper()}{who[1:]} answered, but its answer could not "
+                         f"be read: {exc}")
+        error.address = masked_address(endpoint.base_url)
+        return error
     if isinstance(exc, httpx.ConnectError):
         error = LLMError(
-            f"Could not reach {endpoint.base_url}. Is the endpoint running and "
-            f"the URL correct?"
+            f"Could not reach {who}. Is the endpoint running and the URL correct?"
         )
     elif isinstance(exc, httpx.TimeoutException):
         error = LLMError(
-            f"{endpoint.base_url} did not respond within "
+            f"{who[:1].upper()}{who[1:]} did not respond within "
             f"{settings.request_timeout:.0f}s."
         )
     else:
-        error = LLMError(f"Could not reach {endpoint.base_url}: {exc}")
+        error = LLMError(f"Could not reach {who}: {exc}")
+    error.address = masked_address(endpoint.base_url)
     # The request never got an answer: trying again later is safe.
     error.unreachable = True
     error.not_sent = isinstance(exc, httpx.ConnectError | httpx.ConnectTimeout)
