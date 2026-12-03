@@ -75,6 +75,16 @@ at <https://llembas.eu/changelog.html>.
   are signed out, as before; apps and linked computers stay signed in, unless
   you tick "Also sign out every app and linked computer", which signs out all
   of them too. In all nine languages.
+- **A connection that fails is named, not addressed.** When a model's server
+  could not be reached, the message every person saw gave its address -- which
+  may be an internal host, or hold a password in it. It now names the
+  connection; administrators see the address, without any password, on the
+  connection's page.
+- **The update helper keeps its own records where only it can write.** Which
+  service and web-server templates were applied was recorded inside the
+  service account's directory, where that account could have turned a record
+  into a link and had the helper, running as root, write through it. The
+  records move to a directory of root's own, once, on the next update.
 
 ### Fixed
 

@@ -115,7 +115,7 @@ fi
 # an extra added to only one of them means existing deployments silently miss it.
 LEMBAS_EXTRAS="${LEMBAS_EXTRAS:-search,backup}"
 echo "== dependencies =="
-sudo -u "$SERVICE_USER" "$VENV/bin/pip" install --quiet -e "$APP[$LEMBAS_EXTRAS]"
+sudo -u "$SERVICE_USER" "$VENV/bin/pip" install --quiet -e "${APP}[${LEMBAS_EXTRAS}]"
 
 # The unit is NOT reinstalled automatically. An installed unit usually carries
 # host-specific lines the template cannot know about -- an ordering dependency
@@ -160,7 +160,23 @@ elif [[ -f "$APP/deploy/update.sh" ]]; then
   fi
 fi
 
-STAMP="$PREFIX/.unit-applied"
+# Root's records of which unit and vhost templates were applied. They lived in
+# $PREFIX, which the service account owns: it could put a link in a stamp's
+# place, and the `sudo tee` below would write through it, as root, wherever the
+# link pointed. Now in a directory only root can write to.
+STATE_DIR=/var/lib/lembas-update
+sudo install -d -m 0755 -o root -g root "$STATE_DIR"
+# Once per host: carry an old stamp over, if it is a plain file holding one
+# hash. Read only -- the old file is left where it is and never written again.
+for name in unit-applied vhost-applied; do
+  old="$PREFIX/.$name"
+  if [[ ! -e "$STATE_DIR/$name" && -f "$old" && ! -L "$old" ]]; then
+    hash=$(sed -n '1{/^[0-9a-f]\{64\}$/p;q;}' "$old" 2>/dev/null || true)
+    [[ -n "$hash" ]] && echo "$hash" | sudo tee "$STATE_DIR/$name" >/dev/null
+  fi
+done
+
+STAMP="$STATE_DIR/unit-applied"
 current=$(sha256sum "$APP/deploy/lembas.service" | cut -d' ' -f1)
 if [[ -f "$STAMP" && "$(cat "$STAMP")" != "$current" ]]; then
   echo "== systemd unit ==" >&2
@@ -183,7 +199,7 @@ fi
 # away, and the only symptom is a panel that says it could not connect. The
 # terminal is a WebSocket, and a `location` that does not pass an upgrade
 # through fails every handshake while every test in the suite still passes.
-VHOST_STAMP="$PREFIX/.vhost-applied"
+VHOST_STAMP="$STATE_DIR/vhost-applied"
 vhost_now=$(sha256sum "$APP/deploy/nginx-vhost.conf" | cut -d' ' -f1)
 
 site_host=""; app_port=""

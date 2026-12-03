@@ -109,7 +109,7 @@ sudo chmod 755 "$HOME_DIR"
 if [[ "$PREFIX" != "$HOME_DIR" ]]; then
   echo "== $PREFIX bind-mount onto $HOME_DIR =="
   sudo mkdir -p "$PREFIX"
-  grep -q "^$HOME_DIR[[:space:]]" /etc/fstab \
+  grep -q "^${HOME_DIR}[[:space:]]" /etc/fstab \
     || echo "$HOME_DIR  $PREFIX  none  bind  0 0" | sudo tee -a /etc/fstab >/dev/null
   sudo systemctl daemon-reload
   mountpoint -q "$PREFIX" || sudo mount "$PREFIX"
@@ -133,7 +133,7 @@ sudo -u "$SERVICE_USER" "$VENV/bin/pip" install --quiet --upgrade pip
 # search provider and is meant to need no setup; `backup` for zstd backups. Listed here AND in update.sh --
 # an extra added to only one of them means existing deployments silently miss it.
 LEMBAS_EXTRAS="${LEMBAS_EXTRAS:-search,backup}"
-sudo -u "$SERVICE_USER" "$VENV/bin/pip" install --quiet -e "$APP[$LEMBAS_EXTRAS]"
+sudo -u "$SERVICE_USER" "$VENV/bin/pip" install --quiet -e "${APP}[${LEMBAS_EXTRAS}]"
 
 echo "== environment =="
 # Generated once and never regenerated: rotating LEMBAS_SECRET_KEY signs every
@@ -174,7 +174,10 @@ sed -e "s|__PREFIX__|$PREFIX|g" -e "s|__SERVICE_USER__|$SERVICE_USER|g" \
 # Which version of the template this host is running. update.sh compares
 # against it and says so when the template moves on, because the installed
 # unit usually grows host-specific lines and cannot simply be overwritten.
-sha256sum "$HERE/lembas.service" | cut -d' ' -f1 | sudo tee "$PREFIX/.unit-applied" >/dev/null
+# In a directory only root can write to (update.sh says why).
+sudo install -d -m 0755 -o root -g root /var/lib/lembas-update
+sha256sum "$HERE/lembas.service" | cut -d' ' -f1 \
+  | sudo tee /var/lib/lembas-update/unit-applied >/dev/null
 sudo systemctl daemon-reload
 
 echo "== update helper =="
@@ -255,7 +258,7 @@ sudo systemctl reload nginx
 printf 'SITE_HOST=%s\nAPP_PORT=%s\n' "$SITE_HOST" "$APP_PORT" \
   | sudo tee "$PREFIX/.deploy-env" >/dev/null
 sha256sum "$HERE/nginx-vhost.conf" | cut -d' ' -f1 \
-  | sudo tee "$PREFIX/.vhost-applied" >/dev/null
+  | sudo tee /var/lib/lembas-update/vhost-applied >/dev/null
 
 echo "== local name resolution =="
 # Only useful when the LAN's DNS does not already answer for this name.
