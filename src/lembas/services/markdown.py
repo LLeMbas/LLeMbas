@@ -335,9 +335,21 @@ def _parser() -> MarkdownIt:
 _DIMENSION = re.compile(r"^\d{1,5}$")
 
 
+# The classes this renderer writes itself: code blocks, Pygments' tokens (the
+# `pg-` prefix) and a page's slot. A model may write raw HTML, and a class of
+# the application's own on it -- an overlay, a button, a fixed bar -- would draw
+# its words as part of the interface. Any other class is dropped.
+_OWN_CLASS = re.compile(
+    r"code-block(?:__label|__pre|--cont|--more)?|pg-[A-Za-z0-9_-]+|html-page-slot"
+)
+
+
 def _attribute_filter(element: str, attribute: str, value: str) -> str | None:
     if element == "img" and attribute in ("width", "height"):
         return value if _DIMENSION.match(value) else None
+    if attribute == "class":
+        kept = [name for name in value.split() if _OWN_CLASS.fullmatch(name)]
+        return " ".join(kept) or None
     return value
 
 
