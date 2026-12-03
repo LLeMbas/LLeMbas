@@ -685,7 +685,9 @@ async def detect_efforts(db: Db, user: AdminUser, model_id: str) -> Response:
 def local_back(back: str, fallback: str) -> str:
     """Where a switch in a list returns to: the list's own address, and
     nothing that is not a path of this administration."""
-    return back if back.startswith("/admin/") and "//" not in back else fallback
+    from lembas.security.hardening import local_path
+
+    return back if back.startswith("/admin/") and local_path(back, "") else fallback
 
 
 @router.post("/admin/models/{model_id}/toggle")

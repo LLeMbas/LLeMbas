@@ -59,9 +59,9 @@ def _set_session_cookie(response: Response, token: str, request: Request | None 
 
 def _safe_next(raw: str | None) -> str:
     """Reject open redirects: only same-origin absolute paths are allowed."""
-    if not raw or not raw.startswith("/") or raw.startswith("//"):
-        return "/"
-    return raw
+    from lembas.security.hardening import local_path
+
+    return local_path(raw, "/")
 
 
 def _login_page(request: Request, db: Db, *, status_code: int = 200, **context):

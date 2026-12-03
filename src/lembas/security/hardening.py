@@ -164,6 +164,23 @@ def foreign_origin(request: Request) -> bool:
     return netloc not in _hosts(request)
 
 
+# --- Where a redirect may go ----------------------------------------------------
+def local_path(raw: str | None, fallback: str = "/") -> str:
+    """`raw` if it is a path of this site, else `fallback`: one leading `/`,
+    not `//` (another host), no backslash (browsers read `/\\` as `//`), no
+    control character (a header splits on them). The one check for every
+    `next`, `back` and return address a request names."""
+    if (
+        not raw
+        or not raw.startswith("/")
+        or raw.startswith("//")
+        or "\\" in raw
+        or any(ord(c) < 32 or ord(c) == 127 for c in raw)
+    ):
+        return fallback
+    return raw
+
+
 # --- Headers --------------------------------------------------------------------
 CONTENT_SECURITY_POLICY = "; ".join(
     (
@@ -208,6 +225,7 @@ __all__ = [
     "SecurityMiddleware",
     "foreign_origin",
     "is_https",
+    "local_path",
     "reset_throttles",
     "sign_in_failed",
     "sign_in_succeeded",

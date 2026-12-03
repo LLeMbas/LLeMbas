@@ -53,9 +53,9 @@ def reorder(rows: list, wanted: list[str]) -> list:
 
 def _safe_back(raw: str, fallback: str) -> str:
     # Our own page only: a path, never a scheme or another host.
-    if raw.startswith("/") and not raw.startswith("//") and "\\" not in raw:
-        return raw
-    return fallback
+    from lembas.security.hardening import local_path
+
+    return local_path(raw, fallback)
 
 
 @router.post("/admin/order/{kind}")
