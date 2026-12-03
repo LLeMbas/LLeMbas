@@ -461,6 +461,11 @@ def create_app() -> FastAPI:
     app.add_middleware(ActivityMiddleware)
     app.add_middleware(AdminAuditMiddleware)
     app.add_middleware(SecurityMiddleware)
+    # Outermost of all: how much a request may send is decided before
+    # anything reads it -- FastAPI parses a body before it knows who sent it.
+    from lembas.security.body_limit import BodyLimitMiddleware
+
+    app.add_middleware(BodyLimitMiddleware)
 
     register_error_handlers(app)
     return app

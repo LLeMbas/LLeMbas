@@ -42,6 +42,16 @@ at <https://llembas.eu/changelog.html>.
   anything but Python's own files, and nothing in or out but the call and its
   answer, cut to the tool's limits. A `.py` file's Run button uses the same
   frame.
+- **A request may only send so much, decided before it is read.** A form, an
+  upload or a JSON body was read whole -- an upload written to disk -- before
+  anybody was known to be signed in, so anyone who could reach the server
+  could fill its disk. Every address now has a ceiling taken from the
+  feature's own limit: small for the sign-in pages, a file's limit for an
+  upload, a large fixed one for restoring a backup. Past it the answer is
+  "too large" and nothing more is read, whether or not the request said its
+  length. An upload to the files is now limited per request rather than per
+  file: several files at once share the one limit. The nginx example sets the
+  matching ceiling instead of none.
 
 ### Fixed
 
